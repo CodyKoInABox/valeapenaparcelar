@@ -39,7 +39,7 @@ export function Calculator() {
         </div>
       )}
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)]">
         <form
           className="space-y-4"
           aria-labelledby="compra-heading"
@@ -54,7 +54,7 @@ export function Calculator() {
           />
         </form>
 
-        <aside className="hidden lg:block">
+        <aside className="hidden min-h-0 lg:block">
           <div className="sticky top-6 space-y-4">
             {computation.ok ? (
               <VerdictPanel result={computation.result} />
