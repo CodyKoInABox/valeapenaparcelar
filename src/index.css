@@ -14,6 +14,12 @@
   --color-accent: var(--vap-accent);
   --color-accent-soft: var(--vap-accent-soft);
   --color-accent-ink: var(--vap-accent-ink);
+  --color-good: var(--vap-good);
+  --color-good-soft: var(--vap-good-soft);
+  --color-warn: var(--vap-warn);
+  --color-warn-soft: var(--vap-warn-soft);
+  --color-neutral: var(--vap-neutral);
+  --color-neutral-soft: var(--vap-neutral-soft);
 }
 
 :root {
@@ -27,6 +33,12 @@
   --vap-accent: #0f766e;
   --vap-accent-soft: #d8f3ee;
   --vap-accent-ink: #ecfdf5;
+  --vap-good: #0f766e;
+  --vap-good-soft: #d8f3ee;
+  --vap-warn: #b45309;
+  --vap-warn-soft: #fef3c7;
+  --vap-neutral: #475569;
+  --vap-neutral-soft: #e2e8f0;
 
   &:has(> head > meta[name='color-scheme'][content='dark']) {
     color-scheme: dark;
@@ -46,6 +58,12 @@
   --vap-accent: #2dd4bf;
   --vap-accent-soft: #16352f;
   --vap-accent-ink: #042f2e;
+  --vap-good: #2dd4bf;
+  --vap-good-soft: #16352f;
+  --vap-warn: #fbbf24;
+  --vap-warn-soft: #3b2a0a;
+  --vap-neutral: #94a3b8;
+  --vap-neutral-soft: #1e293b;
 }
 
 @layer base {
