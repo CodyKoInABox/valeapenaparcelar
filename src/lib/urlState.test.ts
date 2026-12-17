@@ -1,0 +1,232 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createDefaultFormState } from './calculatorDefaults'
+import {
+  SIMULATION_STORAGE_KEY,
+  buildShareUrl,
+  decodeFormState,
+  encodeFormState,
+  hasSimulationQuery,
+  persistSimulation,
+  readStoredSimulation,
+  resolveInitialFormState,
+  sanitizeFormState,
+} from './urlState'
+
+describe('urlState encode/decode', () => {
+  it('round-trips list-plus-discount with non-default fields', () => {
+    const state = {
+      ...createDefaultFormState(),
+      mode: 'list-plus-discount' as const,
+      listPrice: 4500,
+      cashDiscountPercent: 8,
+      installments: 10,
+      cashbackPercent: 1.5,
+    }
+    const encoded = encodeFormState(state)
+    expect(encoded.get('m')).toBeNull() // default mode omitted
+    expect(encoded.get('p')).toBe('4500')
+    expect(encoded.get('d')).toBe('8')
+    expect(encoded.get('n')).toBe('10')
+    expect(encoded.get('cb')).toBe('1.5')
+
+    const decoded = decodeFormState(encoded)
+    expect(decoded.mode).toBe('list-plus-discount')
+    expect(decoded.listPrice).toBe(4500)
+    expect(decoded.cashDiscountPercent).toBe(8)
+    expect(decoded.installments).toBe(10)
+    expect(decoded.cashbackPercent).toBe(1.5)
+  })
+
+  it('round-trips cash-vs-total', () => {
+    const state = {
+      ...createDefaultFormState(),
+      mode: 'cash-vs-total' as const,
+      cashPrice: 2700,
+      totalInstallmentPrice: 3200,
+      installments: 10,
+    }
+    const encoded = encodeFormState(state)
+    expect(encoded.get('m')).toBe('cash-vs-total')
+    expect(encoded.get('p')).toBe('2700')
+    expect(encoded.get('t')).toBe('3200')
+    expect(encoded.get('n')).toBe('10')
+
+    const decoded = decodeFormState(encoded)
+    expect(decoded.mode).toBe('cash-vs-total')
+    expect(decoded.cashPrice).toBe(2700)
+    expect(decoded.totalInstallmentPrice).toBe(3200)
+    expect(decoded.installments).toBe(10)
+  })
+
+  it('round-trips cash-plus-installment', () => {
+    const state = {
+      ...createDefaultFormState(),
+      mode: 'cash-plus-installment' as const,
+      cashPrice: 2400,
+      installmentAmount: 220,
+      installments: 12,
+    }
+    const encoded = encodeFormState(state)
+    expect(encoded.get('m')).toBe('cash-plus-installment')
+    expect(encoded.get('p')).toBe('2400')
+    expect(encoded.get('a')).toBe('220')
+
+    const decoded = decodeFormState(encoded)
+    expect(decoded.mode).toBe('cash-plus-installment')
+    expect(decoded.cashPrice).toBe(2400)
+    expect(decoded.installmentAmount).toBe(220)
+  })
+
+  it('round-trips cash-plus-interest with investment overrides', () => {
+    const state = {
+      ...createDefaultFormState(),
+      mode: 'cash-plus-interest' as const,
+      cashPrice: 2000,
+      monthlyInterestRate: 1.99,
+      installments: 6,
+      investmentPresetId: 'lci-lca-90-cdi',
+      taxRegime: 'exempt' as const,
+      useCdiLink: true,
+      cdiPercent: 90,
+      cdiAnnualPercent: 13.5,
+      applyCashbackOnCash: true,
+      firstInstallmentDays: 40,
+    }
+    const encoded = encodeFormState(state)
+    expect(encoded.get('m')).toBe('cash-plus-interest')
+    expect(encoded.get('j')).toBe('1.99')
+    expect(encoded.get('inv')).toBe('lci-lca-90-cdi')
+    expect(encoded.get('ir')).toBe('exempt')
+    expect(encoded.get('cdi')).toBe('13.5')
+    expect(encoded.get('pct')).toBe('90')
+    expect(encoded.get('cbc')).toBe('1')
+    expect(encoded.get('fd')).toBe('40')
+
+    const decoded = decodeFormState(encoded)
+    expect(decoded.mode).toBe('cash-plus-interest')
+    expect(decoded.monthlyInterestRate).toBeCloseTo(1.99)
+    expect(decoded.investmentPresetId).toBe('lci-lca-90-cdi')
+    expect(decoded.taxRegime).toBe('exempt')
+    expect(decoded.cdiAnnualPercent).toBe(13.5)
+    expect(decoded.cdiPercent).toBe(90)
+    expect(decoded.applyCashbackOnCash).toBe(true)
+    expect(decoded.firstInstallmentDays).toBe(40)
+  })
+
+  it('omits defaults so empty state encodes to empty query', () => {
+    const encoded = encodeFormState(createDefaultFormState())
+    expect(encoded.toString()).toBe('')
+  })
+
+  it('keeps example-style params readable when encoding a typical share', () => {
+    const state = {
+      ...createDefaultFormState(),
+      cashbackPercent: 1,
+    }
+    const url = buildShareUrl(state, {
+      origin: 'https://codykoinabox.github.io',
+      pathname: '/valeapenaparcelar/',
+    })
+    expect(url).toBe(
+      'https://codykoinabox.github.io/valeapenaparcelar/?cb=1',
+    )
+  })
+})
+
+describe('urlState resilience', () => {
+  it('ignores unknown mode and clamps out-of-range numbers', () => {
+    const decoded = decodeFormState(
+      'm=hacked&p=-50&d=999&n=999&cb=-3&fd=0&cdi=abc&ir=nope&link=maybe',
+    )
+    expect(decoded.mode).toBe(createDefaultFormState().mode)
+    expect(decoded.listPrice).toBe(0.01)
+    expect(decoded.cashDiscountPercent).toBe(100)
+    expect(decoded.installments).toBe(72)
+    expect(decoded.cashbackPercent).toBe(0)
+    expect(decoded.firstInstallmentDays).toBe(1)
+    expect(decoded.cdiAnnualPercent).toBe(createDefaultFormState().cdiAnnualPercent)
+    expect(decoded.taxRegime).toBe(createDefaultFormState().taxRegime)
+    expect(decoded.useCdiLink).toBe(createDefaultFormState().useCdiLink)
+  })
+
+  it('never throws on empty or garbage query strings', () => {
+    expect(() => decodeFormState('')).not.toThrow()
+    expect(() => decodeFormState('%%%')).not.toThrow()
+    expect(() => decodeFormState('m=&p=&n=NaN')).not.toThrow()
+    expect(hasSimulationQuery('')).toBe(false)
+    expect(hasSimulationQuery('utm_source=x')).toBe(false)
+    expect(hasSimulationQuery('cb=1')).toBe(true)
+  })
+
+  it('sanitizeFormState rejects non-objects and clamps numbers', () => {
+    expect(sanitizeFormState(null)).toBeNull()
+    expect(sanitizeFormState('nope')).toBeNull()
+    const sanitized = sanitizeFormState({
+      mode: 'cash-vs-total',
+      cashPrice: -10,
+      installments: 100,
+      taxRegime: 'fixed',
+      fixedIrPercent: 200,
+    })
+    expect(sanitized?.mode).toBe('cash-vs-total')
+    expect(sanitized?.cashPrice).toBe(0.01)
+    expect(sanitized?.installments).toBe(72)
+    expect(sanitized?.taxRegime).toBe('fixed')
+    expect(sanitized?.fixedIrPercent).toBe(100)
+  })
+})
+
+describe('URL priority over localStorage', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  it('persists and restores the last simulation from localStorage', () => {
+    const state = {
+      ...createDefaultFormState(),
+      mode: 'cash-vs-total' as const,
+      cashPrice: 1999,
+      totalInstallmentPrice: 2400,
+      installments: 8,
+    }
+    persistSimulation(state)
+    expect(localStorage.getItem(SIMULATION_STORAGE_KEY)).toBeTruthy()
+
+    const restored = readStoredSimulation()
+    expect(restored?.mode).toBe('cash-vs-total')
+    expect(restored?.cashPrice).toBe(1999)
+    expect(restored?.totalInstallmentPrice).toBe(2400)
+    expect(restored?.installments).toBe(8)
+  })
+
+  it('prefers URL query params over localStorage', () => {
+    persistSimulation({
+      ...createDefaultFormState(),
+      cashbackPercent: 2,
+      installments: 24,
+    })
+
+    const fromUrl = resolveInitialFormState('?cb=0.5&n=6', {
+      readStorage: readStoredSimulation,
+    })
+    expect(fromUrl.cashbackPercent).toBe(0.5)
+    expect(fromUrl.installments).toBe(6)
+
+    const fromStorage = resolveInitialFormState('', {
+      readStorage: readStoredSimulation,
+    })
+    expect(fromStorage.cashbackPercent).toBe(2)
+    expect(fromStorage.installments).toBe(24)
+  })
+
+  it('falls back to defaults when URL and storage are empty', () => {
+    const resolved = resolveInitialFormState('', {
+      readStorage: () => null,
+    })
+    expect(resolved).toEqual(createDefaultFormState())
+  })
+})

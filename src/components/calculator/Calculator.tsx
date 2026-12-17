@@ -32,10 +32,13 @@ export function Calculator() {
 
       {computation.ok ? (
         <div className="sticky top-0 z-20 -mx-4 mt-5 border-b border-border/80 bg-canvas/95 px-4 py-3 backdrop-blur-md lg:hidden">
-          <VerdictPanel result={computation.result} compact />
+          <VerdictPanel result={computation.result} state={state} compact />
         </div>
       ) : (
-        <div className="mt-5 rounded-xl border border-warn/40 bg-warn-soft px-3 py-2 text-sm text-ink lg:hidden">
+        <div
+          className="mt-5 rounded-xl border border-warn/40 bg-warn-soft px-3 py-2 text-sm text-ink lg:hidden"
+          role="alert"
+        >
           {computation.error}
         </div>
       )}
@@ -58,9 +61,12 @@ export function Calculator() {
         <aside className="hidden min-h-0 lg:block">
           <div className="sticky top-6 space-y-4">
             {computation.ok ? (
-              <VerdictPanel result={computation.result} />
+              <VerdictPanel result={computation.result} state={state} />
             ) : (
-              <div className="rounded-2xl border border-warn/40 bg-warn-soft p-4 text-sm text-ink">
+              <div
+                className="rounded-2xl border border-warn/40 bg-warn-soft p-4 text-sm text-ink"
+                role="alert"
+              >
                 {computation.error}
               </div>
             )}

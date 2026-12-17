@@ -28,6 +28,11 @@ export function applyTheme(theme: Theme): void {
   if (meta) {
     meta.setAttribute('content', theme)
   }
+
+  // Keep PWA/browser chrome in sync with the active theme.
+  for (const el of document.querySelectorAll('meta[name="theme-color"]')) {
+    el.setAttribute('content', theme === 'dark' ? '#0b1411' : '#0f766e')
+  }
 }
 
 export function persistTheme(theme: Theme): void {
