@@ -1,18 +1,22 @@
+import { useId } from 'react'
 import {
   formatCurrency,
   formatPercent,
   formatSignedCurrency,
 } from '../../engine'
 import type { CalculationResult } from '../../engine'
+import type { CalculatorFormState } from '../../lib/calculatorDefaults'
 import {
   toneClasses,
   verdictExplanation,
   verdictLabel,
   verdictTone,
 } from '../../lib/verdictCopy'
+import { ShareSimulationButton } from './ShareSimulationButton'
 
 type VerdictPanelProps = {
   result: CalculationResult
+  state?: CalculatorFormState
   compact?: boolean
   className?: string
 }
@@ -37,11 +41,14 @@ function MetricRow({
 
 export function VerdictHero({
   result,
+  state,
   compact = false,
 }: {
   result: CalculationResult
+  state?: CalculatorFormState
   compact?: boolean
 }) {
+  const headingId = useId()
   const tone = verdictTone(result.verdict)
   const classes = toneClasses(tone)
   const label = verdictLabel(result.verdict)
@@ -52,19 +59,40 @@ export function VerdictHero({
         ? result.advantageAmount
         : result.advantageAmount
 
+  const liveSummary =
+    result.verdict === 'tie'
+      ? `Veredito: empate. Diferença de ${formatSignedCurrency(result.advantageAmount)}.`
+      : `Veredito: ${label}. Vantagem líquida de ${formatCurrency(Math.abs(advantage))}.`
+
   return (
     <div
       className={`rounded-2xl border ${classes.border} ${classes.softBg} ${compact ? 'p-3' : 'p-4 sm:p-5'}`}
       data-testid="verdict-hero"
       data-verdict={result.verdict}
+      aria-labelledby={headingId}
     >
-      <p className="m-0 text-xs font-semibold tracking-wide text-muted uppercase">
-        Veredito
-      </p>
-      <p
-        className={`mt-1 mb-0 font-display font-semibold tracking-tight ${classes.text} ${compact ? 'text-xl' : 'text-2xl sm:text-3xl'}`}
-      >
-        {label}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="m-0 text-xs font-semibold tracking-wide text-muted uppercase">
+            Veredito
+          </p>
+          <p
+            id={headingId}
+            className={`mt-1 mb-0 font-display font-semibold tracking-tight ${classes.text} ${compact ? 'text-xl' : 'text-2xl sm:text-3xl'}`}
+          >
+            {label}
+          </p>
+        </div>
+        {state ? (
+          <ShareSimulationButton
+            state={state}
+            compact={compact}
+            className="shrink-0"
+          />
+        ) : null}
+      </div>
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {liveSummary}
       </p>
       <p
         className={`mt-2 mb-0 font-semibold text-ink tabular-nums ${compact ? 'text-lg' : 'text-2xl sm:text-3xl'}`}
@@ -225,20 +253,21 @@ export function BreakEvenCallout({ result }: { result: CalculationResult }) {
 
 export function VerdictPanel({
   result,
+  state,
   compact = false,
   className = '',
 }: VerdictPanelProps) {
   if (compact) {
     return (
       <div className={className}>
-        <VerdictHero result={result} compact />
+        <VerdictHero result={result} state={state} compact />
       </div>
     )
   }
 
   return (
     <div className={`space-y-4 ${className}`}>
-      <VerdictHero result={result} />
+      <VerdictHero result={result} state={state} />
       <ComparisonSummary result={result} />
       <BreakEvenCallout result={result} />
     </div>
