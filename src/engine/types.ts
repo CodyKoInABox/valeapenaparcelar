@@ -1,0 +1,232 @@
+/**
+ * Pure financial-engine types for Vale a Pena Parcelar.
+ * Zero UI dependencies — consumed by calculator UI and charts in later PRs.
+ */
+
+/** How the user describes the store offer. */
+export type PurchaseInputMode =
+  | 'cash-vs-total'
+  | 'list-plus-discount'
+  | 'cash-plus-installment'
+  | 'cash-plus-interest'
+
+/** Brazilian income-tax regime on fixed-income earnings. */
+export type TaxRegime = 'regressive' | 'exempt' | 'fixed'
+
+export type InvestmentCategory =
+  | 'cdb'
+  | 'caixinha'
+  | 'tesouro'
+  | 'lci-lca'
+  | 'poupanca'
+  | 'custom'
+
+export interface PurchaseInputCashVsTotal {
+  mode: 'cash-vs-total'
+  /** Preço à vista (Pix / boleto / 1x). */
+  cashPrice: number
+  /** Soma de todas as parcelas. */
+  totalInstallmentPrice: number
+  installments: number
+}
+
+export interface PurchaseInputListPlusDiscount {
+  mode: 'list-plus-discount'
+  /** Preço de tabela / parcelado (sem desconto). */
+  listPrice: number
+  /** Desconto percentual ao pagar à vista (0–100). */
+  cashDiscountPercent: number
+  installments: number
+}
+
+export interface PurchaseInputCashPlusInstallment {
+  mode: 'cash-plus-installment'
+  cashPrice: number
+  /** Valor de cada parcela. */
+  installmentAmount: number
+  installments: number
+}
+
+export interface PurchaseInputCashPlusInterest {
+  mode: 'cash-plus-interest'
+  cashPrice: number
+  /** Taxa de juros mensal informada pela loja (% a.m.). */
+  monthlyInterestRate: number
+  installments: number
+}
+
+export type PurchaseInput =
+  | PurchaseInputCashVsTotal
+  | PurchaseInputListPlusDiscount
+  | PurchaseInputCashPlusInstallment
+  | PurchaseInputCashPlusInterest
+
+export interface InvestmentInput {
+  /**
+   * Gross annual yield in percent. Mutually exclusive with `cdiPercent`
+   * (if both set, `annualRatePercent` wins).
+   */
+  annualRatePercent?: number
+  /**
+   * Multiplier of the reference CDI (e.g. 100 = 100% do CDI, 115 = 115%).
+   * Converted via `cdiAnnualPercent`.
+   */
+  cdiPercent?: number
+  /** Reference CDI / Selic annual rate in percent (default from presets). */
+  cdiAnnualPercent?: number
+  taxRegime: TaxRegime
+  /** Required when `taxRegime === 'fixed'` (percent, e.g. 15). */
+  fixedIrPercent?: number
+}
+
+export interface CashbackInput {
+  /** Cashback percent of each payment (0–100). */
+  cashbackPercent?: number
+  /**
+   * Whether the cash (à vista) purchase also earns cashback.
+   * Default `false` — typical for Pix/boleto.
+   */
+  applyCashbackOnCash?: boolean
+}
+
+export interface CalculationOptions {
+  /**
+   * Days until the first installment invoice is due (billing cycle).
+   * Default `30`.
+   */
+  firstInstallmentDays?: number
+  /** Absolute tolerance (R$) for declaring a tie. Default `0.01`. */
+  tieTolerance?: number
+}
+
+export interface CalculationInput {
+  purchase: PurchaseInput
+  investment: InvestmentInput
+  cashback?: CashbackInput
+  options?: CalculationOptions
+}
+
+/** Normalized purchase numbers shared by all input modes. */
+export interface NormalizedPurchase {
+  cashPrice: number
+  totalInstallmentPrice: number
+  installmentAmount: number
+  installments: number
+  cashDiscountAmount: number
+  cashDiscountPercent: number
+  /**
+   * Implied monthly interest rate (% a.m.) solving Tabela Price with PV = cashPrice.
+   * May be negative when the installment total is below the cash price.
+   */
+  impliedMonthlyInterestPercent: number
+  impliedAnnualInterestPercent: number
+}
+
+export interface MonthBreakdown {
+  /** 0 = initial state (day 0); 1..n = installment months. */
+  month: number
+  /** Elapsed calendar days from day 0. */
+  elapsedDays: number
+  /** Days in this growth period (0 for month 0). */
+  periodDays: number
+  /** Gross period yield rate applied to the opening balance (decimal). */
+  periodYieldRate: number
+  openingBalanceGross: number
+  grossYield: number
+  balanceAfterYield: number
+  /** Cashback credited this month (0 for month 0). */
+  cashback: number
+  installmentDue: number
+  /** Cash needed from the investment after cashback offset. */
+  netCashNeeded: number
+  /** Gross amount withdrawn from the investment (before IR withhold). */
+  grossWithdrawal: number
+  /** IR withheld on the earnings portion of the withdrawal. */
+  irPaid: number
+  /** Net cash obtained from the investment toward the installment. */
+  netWithdrawal: number
+  /** Extra cash paid out of pocket when the investment is insufficient. */
+  outOfPocketDeficit: number
+  /** Surplus cashback added to the balance when cashback > installment. */
+  cashbackSurplus: number
+  closingBalanceGross: number
+  /** Cost basis (principal) after this month's movements. */
+  principal: number
+  /** Accumulated gross earnings still in the balance. */
+  earnings: number
+  /** IR rate (decimal) applicable for this month's elapsed days. */
+  irRate: number
+}
+
+export type Verdict = 'installments' | 'cash' | 'tie'
+
+export interface CalculationResult {
+  verdict: Verdict
+  /**
+   * Net R$ advantage of installments vs cash at the shared horizon.
+   * Positive → installments win; negative → cash wins.
+   */
+  advantageAmount: number
+  /** Present value (day 0) of `advantageAmount` discounted at the investment rate. */
+  advantagePresentValue: number
+  /** `advantageAmount` as a percent of `cashPrice`. */
+  advantagePercentOfCash: number
+
+  purchase: NormalizedPurchase
+
+  totalCashbackInstallments: number
+  totalCashbackCash: number
+  /** Future value (net of IR) of cash-purchase cashback at the horizon. */
+  cashCashbackFinalNet: number
+  totalGrossYield: number
+  totalIrPaid: number
+  totalNetYield: number
+  totalOutOfPocketDeficit: number
+  finalRemainingBalanceGross: number
+  finalRemainingBalanceNet: number
+  /** IR that would be paid if the remaining balance were redeemed on the final day. */
+  finalRedemptionIr: number
+
+  effectiveCostCash: number
+  effectiveCostInstallments: number
+
+  /**
+   * Minimum upfront cash discount % for paying cash to beat installments
+   * (holding list/installment prices fixed where applicable).
+   */
+  breakEvenCashDiscountPercent: number
+  /**
+   * Minimum gross annual investment rate % for installments to beat cash.
+   * `null` when installments already win at 0% yield (e.g. cashback-driven).
+   */
+  breakEvenAnnualRatePercent: number | null
+
+  monthlySchedule: MonthBreakdown[]
+
+  /** Resolved gross annual investment rate used in the run (%). */
+  resolvedAnnualRatePercent: number
+  /** Equivalent monthly rate (decimal). */
+  monthlyRate: number
+  firstInstallmentDays: number
+  horizonDays: number
+}
+
+export interface InvestmentPreset {
+  id: string
+  name: string
+  shortLabel: string
+  description: string
+  taxRegime: TaxRegime
+  /** CDI multiplier in percent (100 = 100% do CDI). */
+  cdiPercent?: number
+  /** Fixed annual rate when not CDI-linked (e.g. Poupança). */
+  annualRatePercent?: number
+  fixedIrPercent?: number
+  category: InvestmentCategory
+}
+
+export interface CashbackPreset {
+  id: string
+  label: string
+  cashbackPercent: number
+}
