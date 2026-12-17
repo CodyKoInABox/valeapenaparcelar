@@ -1,3 +1,4 @@
+import { BreakdownSection } from '../BreakdownSection'
 import { PurchaseSection } from './PurchaseSection'
 import { CashbackSection } from './CashbackSection'
 import { InvestmentSection } from './InvestmentSection'
@@ -72,6 +73,14 @@ export function Calculator() {
           <ComparisonSummary result={computation.result} />
           <BreakEvenCallout result={computation.result} />
         </div>
+      ) : null}
+
+      {computation.ok ? (
+        <BreakdownSection
+          result={computation.result}
+          state={state}
+          onSelectInstallments={(installments) => patch({ installments })}
+        />
       ) : null}
     </div>
   )

@@ -128,4 +128,28 @@ describe('Calculator', () => {
       screen.getByRole('textbox', { name: /valor da parcela/i }),
     ).toBeInTheDocument()
   })
+
+  it('mostra o detalhamento e aplica parcelas pela sensibilidade', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    expect(screen.getByTestId('breakdown-section')).toBeInTheDocument()
+    expect(screen.getByTestId('balance-evolution-chart')).toBeInTheDocument()
+    expect(screen.getByTestId('comparison-breakdown-chart')).toBeInTheDocument()
+    expect(screen.getByTestId('monthly-schedule-table')).toBeInTheDocument()
+    expect(screen.getByTestId('methodology-accordion')).toBeInTheDocument()
+
+    const installmentsField = screen.getByRole('textbox', {
+      name: /número de parcelas/i,
+    })
+    expect(installmentsField).toHaveValue('12')
+
+    await user.click(screen.getByTestId('sensitivity-6'))
+
+    expect(installmentsField).toHaveValue('6')
+    expect(screen.getByTestId('sensitivity-6')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
 })
