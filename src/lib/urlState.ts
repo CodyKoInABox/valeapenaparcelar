@@ -230,7 +230,7 @@ export function decodeFormState(
     next.monthlyInterestRate = clamp(monthlyInterest, -50, 100)
   }
   if (installments !== undefined) {
-    next.installments = Math.round(clamp(installments, 1, 60))
+    next.installments = Math.round(clamp(installments, 1, 72))
   }
   if (cashback !== undefined) {
     next.cashbackPercent = clamp(cashback, 0, 100)
@@ -369,7 +369,7 @@ export function sanitizeFormState(
     next.monthlyInterestRate = clamp(monthlyInterestRate, -50, 100)
   }
   if (installments !== undefined) {
-    next.installments = Math.round(clamp(installments, 1, 60))
+    next.installments = Math.round(clamp(installments, 1, 72))
   }
   if (cashbackPercent !== undefined) {
     next.cashbackPercent = clamp(cashbackPercent, 0, 100)
