@@ -111,10 +111,7 @@ export function impliedMonthlyRate(
       return (-pmt * n * (n + 1)) / 2
     }
     const factor = (1 + i) ** n
-    const num = pmt * ((factor - 1) / i - (n * factor) / (1 + i))
-    // d/di [pmt * (factor-1)/(i*factor)] =
-    // pmt * (i*n*(1+i)^{n-1}*i*factor - (factor-1)*(factor + i*n*(1+i)^{n-1})) / (i*factor)^2
-    // Simpler finite form:
+    // d/di [pmt * (factor-1)/(i*factor)]
     const denom = i * factor
     const dNumer = n * (1 + i) ** (n - 1)
     const dDenom = factor + i * dNumer
