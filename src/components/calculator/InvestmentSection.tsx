@@ -3,6 +3,7 @@ import {
   formatPercent,
   INVESTMENT_PRESETS,
   resolveAnnualRatePercent,
+  type TaxRegime,
 } from '../../engine'
 import {
   TAX_REGIME_OPTIONS,
@@ -12,7 +13,6 @@ import {
 } from '../../lib/calculatorDefaults'
 import { NumericField } from './ui/NumericField'
 import { SectionCard } from './ui/SectionCard'
-import type { TaxRegime } from '../../engine'
 
 type InvestmentSectionProps = {
   state: CalculatorFormState

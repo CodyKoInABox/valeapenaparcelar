@@ -1,0 +1,131 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { Calculator } from './Calculator'
+import { calculate, formatCurrency } from '../../engine'
+import {
+  createDefaultFormState,
+  formToCashback,
+  formToInvestment,
+  formToOptions,
+  formToPurchase,
+} from '../../lib/calculatorDefaults'
+
+function defaultResult() {
+  const state = createDefaultFormState()
+  return calculate({
+    purchase: formToPurchase(state),
+    investment: formToInvestment(state),
+    cashback: formToCashback(state),
+    options: formToOptions(state),
+  })
+}
+
+describe('Calculator', () => {
+  it('renderiza um veredito válido com os valores padrão', () => {
+    render(<Calculator />)
+
+    const expected = defaultResult()
+    const heroes = screen.getAllByTestId('verdict-hero')
+    expect(heroes.length).toBeGreaterThan(0)
+    expect(heroes[0]).toHaveAttribute('data-verdict', expected.verdict)
+
+    const advantage = within(heroes[0]!).getByTestId('verdict-advantage')
+    expect(advantage.textContent ?? '').toContain(
+      formatCurrency(Math.abs(expected.advantageAmount)),
+    )
+
+    // Responsive desktop/mobile panels both exist in jsdom (no media queries).
+    expect(screen.getAllByTestId('comparison-summary').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('breakeven-callout').length).toBeGreaterThan(0)
+    expect(screen.getByTestId('purchase-live-summary')).toBeInTheDocument()
+  })
+
+  it('troca o modo de entrada e atualiza campos e veredito', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    expect(screen.getByRole('textbox', { name: /preço de tabela/i })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('textbox', { name: /^total parcelado$/i }),
+    ).not.toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('tab', { name: /à vista vs\. total/i }),
+    )
+
+    expect(screen.getByRole('textbox', { name: /^preço à vista$/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('textbox', { name: /^total parcelado$/i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('textbox', { name: /preço de tabela/i }),
+    ).not.toBeInTheDocument()
+
+    const heroes = screen.getAllByTestId('verdict-hero')
+    expect(heroes[0]!.getAttribute('data-verdict')).toMatch(
+      /installments|cash|tie/,
+    )
+  })
+
+  it('ao escolher preset LCI/LCA atualiza IR isento e recalcula', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    const before = screen.getAllByTestId('verdict-advantage')[0]!.textContent
+
+    await user.click(screen.getByRole('option', { name: /lci\/lca 90%/i }))
+
+    expect(screen.getByRole('radio', { name: /isento/i })).toBeChecked()
+    expect(screen.getByTestId('investment-effective-rate')).toHaveTextContent(
+      /a\.a\./i,
+    )
+
+    const after = screen.getAllByTestId('verdict-advantage')[0]!.textContent
+    expect(after).toBeTruthy()
+    expect(after).not.toEqual(before)
+  })
+
+  it('ativar cashback altera o resultado', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    const before = screen.getAllByTestId('verdict-advantage')[0]!.textContent
+
+    await user.click(screen.getByRole('button', { name: '1%' }))
+
+    const after = screen.getAllByTestId('verdict-advantage')[0]!.textContent
+    expect(after).not.toEqual(before)
+  })
+
+  it('mantém labels acessíveis e navegação por teclado nos modos', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    expect(
+      screen.getByRole('tablist', { name: /modo de entrada da compra/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /preço de tabela/i })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /desconto à vista/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('textbox', { name: /número de parcelas/i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('textbox', { name: /cashback do cartão/i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('checkbox', {
+        name: /também ganho cashback pagando à vista/i,
+      }),
+    ).toBeInTheDocument()
+
+    const parcelTab = screen.getByRole('tab', { name: /valor da parcela/i })
+    parcelTab.focus()
+    expect(parcelTab).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(parcelTab).toHaveAttribute('aria-selected', 'true')
+    expect(
+      screen.getByRole('textbox', { name: /valor da parcela/i }),
+    ).toBeInTheDocument()
+  })
+})

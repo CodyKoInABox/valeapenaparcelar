@@ -2,18 +2,18 @@ import {
   formatCurrency,
   formatPercent,
   normalizePurchase,
+  type PurchaseInputMode,
 } from '../../engine'
 import {
   INSTALLMENT_CHIPS,
   MODE_OPTIONS,
+  formToPurchase,
   type CalculatorFormState,
 } from '../../lib/calculatorDefaults'
-import { formToPurchase } from '../../lib/calculatorDefaults'
 import { ChipGroup } from './ui/ChipGroup'
 import { ModeTabs } from './ui/ModeTabs'
 import { NumericField } from './ui/NumericField'
 import { SectionCard } from './ui/SectionCard'
-import type { PurchaseInputMode } from '../../engine'
 
 type PurchaseSectionProps = {
   state: CalculatorFormState
