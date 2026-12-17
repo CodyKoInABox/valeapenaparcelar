@@ -5,7 +5,7 @@ const REPO_URL = 'https://github.com/CodyKoInABox/valeapenaparcelar'
 export function Footer() {
   return (
     <footer className="border-t border-border/80 bg-surface/60">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-5 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-5 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="m-0">
           Código aberto sob licença{' '}
           <a

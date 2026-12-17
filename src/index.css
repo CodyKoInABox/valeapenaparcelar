@@ -73,12 +73,14 @@
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     margin: 0;
     min-width: 320px;
     min-height: 100dvh;
+    overflow-x: clip;
     font-family: var(--font-sans);
     color: var(--vap-ink);
     background-color: var(--vap-canvas);
@@ -102,6 +104,17 @@
   :focus-visible {
     outline: 2px solid var(--vap-accent);
     outline-offset: 3px;
+  }
+
+  /* Ensure keyboard focus remains visible inside dense controls. */
+  button:focus-visible,
+  [role='tab']:focus-visible,
+  [role='option']:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--vap-accent);
+    outline-offset: 2px;
   }
 }
 
