@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { calculate } from '../engine'
 import type { CalculationResult } from '../engine'
 import {
@@ -9,15 +9,35 @@ import {
   formToPurchase,
   type CalculatorFormState,
 } from '../lib/calculatorDefaults'
+import {
+  hasSimulationQuery,
+  persistSimulation,
+  resolveInitialFormState,
+} from '../lib/urlState'
 
 export type CalculatorComputation =
   | { ok: true; result: CalculationResult }
   | { ok: false; error: string }
 
+function getInitialState(): CalculatorFormState {
+  if (typeof window === 'undefined') return createDefaultFormState()
+  return resolveInitialFormState(window.location.search)
+}
+
 export function useCalculatorState(
-  initial: CalculatorFormState = createDefaultFormState(),
+  initial?: CalculatorFormState,
 ) {
-  const [state, setState] = useState<CalculatorFormState>(initial)
+  const [state, setState] = useState<CalculatorFormState>(
+    () => initial ?? getInitialState(),
+  )
+
+  useEffect(() => {
+    // Only persist when the address bar has no simulation query — shared links
+    // must keep opening with the exact shared numbers, not the last local edit.
+    if (typeof window === 'undefined') return
+    if (hasSimulationQuery(window.location.search)) return
+    persistSimulation(state)
+  }, [state])
 
   function patch(partial: Partial<CalculatorFormState>) {
     setState((current) => ({ ...current, ...partial }))
