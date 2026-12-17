@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Source Serif 4', 'Plus Jakarta Sans', ui-serif, Georgia, serif;
+
+  --color-canvas: var(--vap-canvas);
+  --color-surface: var(--vap-surface);
+  --color-ink: var(--vap-ink);
+  --color-muted: var(--vap-muted);
+  --color-border: var(--vap-border);
+  --color-accent: var(--vap-accent);
+  --color-accent-soft: var(--vap-accent-soft);
+  --color-accent-ink: var(--vap-accent-ink);
+}
+
+:root {
+  color-scheme: light dark;
+
+  --vap-canvas: #f3f7f5;
+  --vap-surface: #ffffff;
+  --vap-ink: #10231c;
+  --vap-muted: #5b6f66;
+  --vap-border: #d5e0da;
+  --vap-accent: #0f766e;
+  --vap-accent-soft: #d8f3ee;
+  --vap-accent-ink: #ecfdf5;
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
+}
+
+.dark {
+  --vap-canvas: #0b1411;
+  --vap-surface: #121f1a;
+  --vap-ink: #e8f2ec;
+  --vap-muted: #9bb0a6;
+  --vap-border: #2a3b34;
+  --vap-accent: #2dd4bf;
+  --vap-accent-soft: #16352f;
+  --vap-accent-ink: #042f2e;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    color: var(--vap-ink);
+    background-color: var(--vap-canvas);
+    background-image:
+      radial-gradient(ellipse 90% 60% at 10% -10%, color-mix(in oklab, var(--vap-accent) 18%, transparent), transparent 55%),
+      radial-gradient(ellipse 70% 50% at 100% 0%, color-mix(in oklab, var(--vap-accent) 10%, transparent), transparent 50%),
+      linear-gradient(180deg, color-mix(in oklab, var(--vap-surface) 70%, transparent), transparent 42%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--vap-accent);
+    outline-offset: 3px;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
