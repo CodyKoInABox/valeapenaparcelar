@@ -90,6 +90,7 @@ describe('cashback modeling', () => {
       annualRatePercent: 0,
       taxRegime: 'exempt',
       fixedIrPercent: 0,
+      applyIof: false,
       cashbackPercent: 150, // R$15 on a R$10 installment
       firstInstallmentDays: 30,
     })

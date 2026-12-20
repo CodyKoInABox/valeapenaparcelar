@@ -46,6 +46,7 @@ const KEY = {
   taxRegime: 'ir',
   fixedIr: 'fir',
   useCdiLink: 'link',
+  applyIof: 'iof',
 } as const
 
 function clamp(n: number, min: number, max: number): number {
@@ -169,6 +170,10 @@ export function encodeFormState(
   ) {
     set(KEY.fixedIr, formatParam(state.fixedIrPercent))
   }
+  // Omit when default true — shared links stay short; `iof=0` when disabled.
+  if (state.applyIof !== defaults.applyIof) {
+    set(KEY.applyIof, state.applyIof ? '1' : '0')
+  }
 
   return params
 }
@@ -207,6 +212,7 @@ export function decodeFormState(
   const taxRaw = search.get(KEY.taxRegime)
   const fixedIr = parseNumber(search.get(KEY.fixedIr))
   const useCdiLink = parseBool01(search.get(KEY.useCdiLink))
+  const applyIof = parseBool01(search.get(KEY.applyIof))
 
   if (price !== undefined) {
     const clamped = clamp(price, 0.01, 10_000_000)
@@ -293,6 +299,9 @@ export function decodeFormState(
   if (fixedIr !== undefined) {
     next.fixedIrPercent = clamp(fixedIr, 0, 100)
   }
+  if (applyIof !== undefined) {
+    next.applyIof = applyIof
+  }
 
   // Keep derived list/cash fields coherent for mode switches in the UI.
   if (next.mode === 'list-plus-discount') {
@@ -365,6 +374,7 @@ export function sanitizeFormState(
   const annualRatePercent = num(record.annualRatePercent)
   const fixedIrPercent = num(record.fixedIrPercent)
   const useCdiLink = bool(record.useCdiLink)
+  const applyIof = bool(record.applyIof)
 
   if (listPrice !== undefined) next.listPrice = clamp(listPrice, 0.01, 10_000_000)
   if (cashPrice !== undefined) next.cashPrice = clamp(cashPrice, 0.01, 10_000_000)
@@ -412,6 +422,7 @@ export function sanitizeFormState(
     next.fixedIrPercent = clamp(fixedIrPercent, 0, 100)
   }
   if (useCdiLink !== undefined) next.useCdiLink = useCdiLink
+  if (applyIof !== undefined) next.applyIof = applyIof
 
   return next
 }

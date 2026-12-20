@@ -40,7 +40,9 @@ export function calculate(input: CalculationInput): CalculationResult {
   const purchase = normalizePurchase(input.purchase)
   const annualRatePercent = resolveAnnualRatePercent(input.investment)
   const monthlyRate = annualPercentToMonthlyRate(annualRatePercent)
-  const { taxRegime, fixedIrPercent } = investmentTaxFields(input.investment)
+  const { taxRegime, fixedIrPercent, applyIof } = investmentTaxFields(
+    input.investment,
+  )
 
   const cashbackPercent = input.cashback?.cashbackPercent ?? 0
   const applyCashbackOnCash = input.cashback?.applyCashbackOnCash ?? false
@@ -60,6 +62,7 @@ export function calculate(input: CalculationInput): CalculationResult {
     annualRatePercent,
     taxRegime,
     fixedIrPercent,
+    applyIof,
     cashbackPercent,
     firstInstallmentDays,
   })
@@ -72,6 +75,7 @@ export function calculate(input: CalculationInput): CalculationResult {
       annualRatePercent,
       taxRegime,
       fixedIrPercent,
+      applyIof,
       firstInstallmentDays,
       horizonDays: sim.horizonDays,
     })
@@ -96,8 +100,9 @@ export function calculate(input: CalculationInput): CalculationResult {
       ? (advantageAmount / purchase.cashPrice) * 100
       : 0
 
-  const totalNetYield =
-    sim.totalGrossYield - sim.totalIrPaid - sim.finalRedemptionIr
+  const totalIofPaid = sim.totalIofPaid + sim.finalRedemptionIof
+  const totalIrPaid = sim.totalIrPaid + sim.finalRedemptionIr
+  const totalNetYield = sim.totalGrossYield - totalIofPaid - totalIrPaid
 
   const breakEvenCashDiscountPercent = findBreakEvenCashDiscountPercent(
     input,
@@ -119,11 +124,13 @@ export function calculate(input: CalculationInput): CalculationResult {
     totalCashbackCash,
     cashCashbackFinalNet,
     totalGrossYield: sim.totalGrossYield,
-    totalIrPaid: sim.totalIrPaid + sim.finalRedemptionIr,
+    totalIofPaid,
+    totalIrPaid,
     totalNetYield,
     totalOutOfPocketDeficit: sim.totalOutOfPocketDeficit,
     finalRemainingBalanceGross: sim.finalRemainingBalanceGross,
     finalRemainingBalanceNet: sim.finalRemainingBalanceNet,
+    finalRedemptionIof: sim.finalRedemptionIof,
     finalRedemptionIr: sim.finalRedemptionIr,
     effectiveCostCash,
     effectiveCostInstallments,

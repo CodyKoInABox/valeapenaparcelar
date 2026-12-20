@@ -77,6 +77,12 @@ export interface InvestmentInput {
   taxRegime: TaxRegime
   /** Required when `taxRegime === 'fixed'` (percent, e.g. 15). */
   fixedIrPercent?: number
+  /**
+   * Apply regressive IOF on yield for redemptions before 30 days.
+   * Defaults to `true` for taxable regimes (`regressive` / `fixed`);
+   * never applied when `taxRegime === 'exempt'`.
+   */
+  applyIof?: boolean
 }
 
 export interface CashbackInput {
@@ -139,9 +145,11 @@ export interface MonthBreakdown {
   installmentDue: number
   /** Cash needed from the investment after cashback offset. */
   netCashNeeded: number
-  /** Gross amount withdrawn from the investment (before IR withhold). */
+  /** Gross amount withdrawn from the investment (before IOF/IR withhold). */
   grossWithdrawal: number
-  /** IR withheld on the earnings portion of the withdrawal. */
+  /** IOF withheld on the earnings portion of the withdrawal (before IR). */
+  iofPaid: number
+  /** IR withheld on the earnings portion after IOF. */
   irPaid: number
   /** Net cash obtained from the investment toward the installment. */
   netWithdrawal: number
@@ -154,6 +162,8 @@ export interface MonthBreakdown {
   principal: number
   /** Accumulated gross earnings still in the balance. */
   earnings: number
+  /** IOF rate (decimal) applicable for this month's elapsed days. */
+  iofRate: number
   /** IR rate (decimal) applicable for this month's elapsed days. */
   irRate: number
 }
@@ -176,14 +186,19 @@ export interface CalculationResult {
 
   totalCashbackInstallments: number
   totalCashbackCash: number
-  /** Future value (net of IR) of cash-purchase cashback at the horizon. */
+  /** Future value (net of IOF/IR) of cash-purchase cashback at the horizon. */
   cashCashbackFinalNet: number
   totalGrossYield: number
+  /** Total IOF withheld on withdrawals + final redemption (0 when ≥ 30 days). */
+  totalIofPaid: number
   totalIrPaid: number
+  /** `totalGrossYield - totalIofPaid - totalIrPaid`. */
   totalNetYield: number
   totalOutOfPocketDeficit: number
   finalRemainingBalanceGross: number
   finalRemainingBalanceNet: number
+  /** IOF that would be paid if the remaining balance were redeemed on the final day. */
+  finalRedemptionIof: number
   /** IR that would be paid if the remaining balance were redeemed on the final day. */
   finalRedemptionIr: number
 

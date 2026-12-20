@@ -21,13 +21,16 @@ function advantageFor(
   const cashbackPercent = input.cashback?.cashbackPercent ?? 0
   const applyCashbackOnCash = input.cashback?.applyCashbackOnCash ?? false
   const firstInstallmentDays = input.options?.firstInstallmentDays ?? 30
-  const { taxRegime, fixedIrPercent } = investmentTaxFields(input.investment)
+  const { taxRegime, fixedIrPercent, applyIof } = investmentTaxFields(
+    input.investment,
+  )
 
   const sim = simulateInstallmentPath({
     purchase,
     annualRatePercent,
     taxRegime,
     fixedIrPercent,
+    applyIof,
     cashbackPercent,
     firstInstallmentDays,
   })
@@ -39,6 +42,7 @@ function advantageFor(
     annualRatePercent,
     taxRegime,
     fixedIrPercent,
+    applyIof,
     firstInstallmentDays,
     horizonDays: sim.horizonDays,
   })

@@ -119,6 +119,31 @@ describe('urlState encode/decode', () => {
     expect(encoded.toString()).toBe('')
   })
 
+  it('round-trips applyIof: omits when true, encodes iof=0 when disabled', () => {
+    const defaults = createDefaultFormState()
+    expect(defaults.applyIof).toBe(true)
+    expect(encodeFormState(defaults).get('iof')).toBeNull()
+
+    const disabled = { ...defaults, applyIof: false }
+    const encoded = encodeFormState(disabled)
+    expect(encoded.get('iof')).toBe('0')
+
+    const decoded = decodeFormState(encoded)
+    expect(decoded.applyIof).toBe(false)
+
+    // Backward compatible: missing iof param keeps default true
+    expect(decodeFormState('cb=1').applyIof).toBe(true)
+    expect(decodeFormState('iof=1').applyIof).toBe(true)
+  })
+
+  it('persists applyIof through localStorage sanitize', () => {
+    const sanitized = sanitizeFormState({
+      ...createDefaultFormState(),
+      applyIof: false,
+    })
+    expect(sanitized?.applyIof).toBe(false)
+  })
+
   it('keeps example-style params readable when encoding a typical share', () => {
     const state = {
       ...createDefaultFormState(),
