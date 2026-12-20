@@ -57,8 +57,8 @@ export function Calculator() {
           Compare à vista e parcelado com clareza.
         </h1>
         <p className="mt-3 mb-0 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-          Ajuste a oferta da loja, o cashback do cartão e onde o dinheiro rende.
-          O veredito atualiza na hora — sem planilha.
+          Ajuste a oferta da loja, o cashback ou pontos/milhas do cartão e onde o
+          dinheiro rende. O veredito atualiza na hora — sem planilha.
         </p>
       </header>
 

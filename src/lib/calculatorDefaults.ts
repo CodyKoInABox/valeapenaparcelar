@@ -1,12 +1,18 @@
 import {
   DEFAULT_CDI_ANNUAL_PERCENT,
+  DEFAULT_POINTS_RATE,
+  DEFAULT_POINTS_UNIT,
   DEFAULT_PREPAYMENT_ANNUAL_DISCOUNT_PERCENT,
+  DEFAULT_USD_TO_BRL,
+  DEFAULT_VALUE_PER_THOUSAND_POINTS,
   getInvestmentPreset,
 } from '../engine'
 import type {
+  CardRewardMode,
   CashbackInput,
   CalculationOptions,
   InvestmentInput,
+  PointsUnit,
   PrepaymentInput,
   PurchaseInput,
   PurchaseInputMode,
@@ -25,6 +31,16 @@ export type CalculatorFormState = {
   installments: number
   cashbackPercent: number
   applyCashbackOnCash: boolean
+  /** Card reward UI mode. Default `'cashback'`. */
+  cardRewardMode: CardRewardMode
+  /** Pontos/milhas accrual base when `cardRewardMode === 'points'`. */
+  pointsUnit: PointsUnit
+  /** Points per US$ or per R$ depending on `pointsUnit`. */
+  pointsRate: number
+  /** USD → BRL quote for `per-usd` accrual. */
+  usdToBrl: number
+  /** R$ value of 1.000 points (milheiro). */
+  valuePerThousandPoints: number
   firstInstallmentDays: number
   investmentPresetId: string
   cdiAnnualPercent: number
@@ -49,6 +65,13 @@ export const INSTALLMENT_CHIPS = [2, 3, 6, 10, 12, 18, 24] as const
 export const CASHBACK_CHIPS = [0, 0.5, 1, 1.5, 2] as const
 export const FIRST_INSTALLMENT_DAY_CHIPS = [15, 30, 40] as const
 export const PREPAYMENT_DISCOUNT_CHIPS = [5, 8, 10, 12] as const
+
+/** Quick presets for pontos por US$ (when unit is per-usd). */
+export const POINTS_PER_USD_CHIPS = [1.5, 2.2, 3] as const
+/** Quick presets for pontos por R$ (when unit is per-brl). */
+export const POINTS_PER_BRL_CHIPS = [0.5, 1, 1.5] as const
+/** Quick milheiro value chips (R$ / 1.000 pts). */
+export const MILHEIRO_CHIPS = [15, 20, 25, 30] as const
 
 export const MODE_OPTIONS: ReadonlyArray<{
   id: PurchaseInputMode
@@ -118,6 +141,11 @@ export function createDefaultFormState(): CalculatorFormState {
     installments: 12,
     cashbackPercent: 0,
     applyCashbackOnCash: false,
+    cardRewardMode: 'cashback',
+    pointsUnit: DEFAULT_POINTS_UNIT,
+    pointsRate: DEFAULT_POINTS_RATE,
+    usdToBrl: DEFAULT_USD_TO_BRL,
+    valuePerThousandPoints: DEFAULT_VALUE_PER_THOUSAND_POINTS,
     firstInstallmentDays: 30,
     investmentPresetId: defaultPreset.id,
     cdiAnnualPercent: DEFAULT_CDI_ANNUAL_PERCENT,
@@ -262,9 +290,22 @@ export function formToInvestment(state: CalculatorFormState): InvestmentInput {
 }
 
 export function formToCashback(state: CalculatorFormState): CashbackInput {
-  return {
+  const base: CashbackInput = {
     cashbackPercent: state.cashbackPercent,
     applyCashbackOnCash: state.applyCashbackOnCash,
+  }
+  if (state.cardRewardMode !== 'points') {
+    return base
+  }
+  return {
+    ...base,
+    cardReward: {
+      mode: 'points',
+      pointsUnit: state.pointsUnit,
+      pointsRate: state.pointsRate,
+      usdToBrl: state.usdToBrl,
+      valuePerThousandPoints: state.valuePerThousandPoints,
+    },
   }
 }
 

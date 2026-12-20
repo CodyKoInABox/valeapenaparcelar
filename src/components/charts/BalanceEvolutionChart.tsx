@@ -5,7 +5,12 @@ import {
   formatPercent,
   type CalculationResult,
   type MonthBreakdown,
+  type RewardSummary,
 } from '../../engine'
+import {
+  formatScheduleRewardCell,
+  rewardMetricLabel,
+} from '../../lib/rewardLabels'
 import { buildAreaPath, buildLinePath, clamp, niceCeil } from './chartUtils'
 
 type BalanceEvolutionChartProps = {
@@ -25,17 +30,27 @@ const VIEW_W = 640
 const VIEW_H = 260
 const PAD = { top: 20, right: 16, bottom: 36, left: 56 }
 
-function tooltipCopy(month: MonthBreakdown): string {
+function tooltipCopy(
+  month: MonthBreakdown,
+  rewardSummary: RewardSummary,
+): string {
   const label =
     month.month === 0
       ? 'Mês 0 · início'
       : `Mês ${month.month} · ${formatDays(month.periodDays)}`
+  const rewardLabel = rewardMetricLabel(rewardSummary)
+  const rewardValue = formatScheduleRewardCell(
+    month.cashback,
+    rewardSummary.pointsPerBrl,
+    month.installmentDue,
+    rewardSummary.mode,
+  )
   return [
     label,
     `Saldo: ${formatCurrency(month.closingBalanceGross)}`,
     `Rendimento bruto: ${formatCurrency(month.grossYield)}`,
     `IR: ${formatCurrency(month.irPaid)} (${formatPercent(month.irRate * 100, 1)})`,
-    `Cashback: ${formatCurrency(month.cashback)}`,
+    `${rewardLabel}: ${rewardValue}`,
     `Parcela: ${formatCurrency(month.installmentDue)}`,
   ].join('. ')
 }
@@ -224,7 +239,7 @@ export function BalanceEvolutionChart({
                   strokeWidth={2}
                   tabIndex={0}
                   role="button"
-                  aria-label={tooltipCopy(point.month)}
+                  aria-label={tooltipCopy(point.month, result.rewardSummary)}
                   aria-pressed={selected}
                   data-testid={`balance-point-${point.month.month}`}
                   className="cursor-pointer outline-none focus-visible:stroke-accent"
@@ -290,9 +305,14 @@ export function BalanceEvolutionChart({
               <dd className="m-0 text-right text-ink tabular-nums">
                 {formatCurrency(active.month.irPaid)}
               </dd>
-              <dt>Cashback</dt>
+              <dt>{rewardMetricLabel(result.rewardSummary)}</dt>
               <dd className="m-0 text-right text-ink tabular-nums">
-                {formatCurrency(active.month.cashback)}
+                {formatScheduleRewardCell(
+                  active.month.cashback,
+                  result.rewardSummary.pointsPerBrl,
+                  active.month.installmentDue,
+                  result.rewardSummary.mode,
+                )}
               </dd>
               <dt>Parcela</dt>
               <dd className="m-0 text-right text-ink tabular-nums">
@@ -304,7 +324,7 @@ export function BalanceEvolutionChart({
       </div>
 
       <p className="sr-only" aria-live="polite">
-        {active ? tooltipCopy(active.month) : ''}
+        {active ? tooltipCopy(active.month, result.rewardSummary) : ''}
       </p>
     </section>
   )

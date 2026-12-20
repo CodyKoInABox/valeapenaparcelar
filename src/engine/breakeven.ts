@@ -1,5 +1,6 @@
 import { normalizePurchase } from './normalize'
 import { annualPercentToMonthlyRate } from './rates'
+import { resolveEffectiveCashbackPercent } from './rewards'
 import {
   investmentTaxFields,
   simulateCashCashbackFinalNet,
@@ -18,7 +19,11 @@ function advantageFor(
   annualRatePercent: number,
   input: CalculationInput,
 ): number {
-  const cashbackPercent = input.cashback?.cashbackPercent ?? 0
+  const { effectiveCashbackPercent: cashbackPercent } =
+    resolveEffectiveCashbackPercent({
+      cashbackPercent: input.cashback?.cashbackPercent,
+      cardReward: input.cashback?.cardReward,
+    })
   const applyCashbackOnCash = input.cashback?.applyCashbackOnCash ?? false
   const firstInstallmentDays = input.options?.firstInstallmentDays ?? 30
   const { taxRegime, fixedIrPercent, applyIof } = investmentTaxFields(

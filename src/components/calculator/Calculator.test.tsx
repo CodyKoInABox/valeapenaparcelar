@@ -98,6 +98,28 @@ describe('Calculator', () => {
     expect(after).not.toEqual(before)
   })
 
+  it('alterna para pontos/milhas, mostra equivalência e rotula o comparativo', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await user.click(screen.getByTestId('card-reward-mode-points'))
+
+    expect(screen.getByTestId('points-reward-controls')).toBeInTheDocument()
+    const summary = screen.getByTestId('points-equivalence-summary')
+    expect(summary).toHaveTextContent(/Equivale a 1,00%/i)
+    expect(summary).toHaveTextContent(/1\.200 pts/i)
+
+    expect(
+      screen.getByRole('checkbox', {
+        name: /também ganho pontos\/milhas à vista/i,
+      }),
+    ).toBeInTheDocument()
+
+    const comparisons = screen.getAllByTestId('comparison-summary')
+    expect(comparisons[0]).toHaveTextContent(/Pontos\/milhas recebidos/i)
+    expect(comparisons[0]).toHaveTextContent(/~1\.200 pts/i)
+  })
+
   it('mostra toggle de IOF e oculta IOF pago com 1ª fatura em 30 dias', () => {
     render(<Calculator />)
 

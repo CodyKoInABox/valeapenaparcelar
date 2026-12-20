@@ -66,7 +66,7 @@ function buildMetrics(result: CalculationResult): MetricRow[] {
     },
     {
       key: 'cashback',
-      label: 'Cashback',
+      label: result.rewardSummary.mode === 'points' ? 'Pontos/milhas' : 'Cashback',
       cash: result.totalCashbackCash,
       installments: result.totalCashbackInstallments,
     },

@@ -13,6 +13,10 @@ import {
   resolveAnnualRatePercent,
 } from './rates'
 import {
+  buildRewardSummary,
+  resolveEffectiveCashbackPercent,
+} from './rewards'
+import {
   investmentTaxFields,
   simulateCashCashbackFinalNet,
   simulateInstallmentPath,
@@ -70,8 +74,12 @@ export function calculate(input: CalculationInput): CalculationResult {
     input.investment,
   )
 
-  const cashbackPercent = input.cashback?.cashbackPercent ?? 0
   const applyCashbackOnCash = input.cashback?.applyCashbackOnCash ?? false
+  const resolvedReward = resolveEffectiveCashbackPercent({
+    cashbackPercent: input.cashback?.cashbackPercent,
+    cardReward: input.cashback?.cardReward,
+  })
+  const cashbackPercent = resolvedReward.effectiveCashbackPercent
   const firstInstallmentDays =
     input.options?.firstInstallmentDays ?? DEFAULT_FIRST_INSTALLMENT_DAYS
   const tieTolerance = input.options?.tieTolerance ?? DEFAULT_TIE_TOLERANCE
@@ -82,7 +90,11 @@ export function calculate(input: CalculationInput): CalculationResult {
     DEFAULT_PREPAYMENT_ANNUAL_DISCOUNT_PERCENT
 
   if (cashbackPercent < 0 || cashbackPercent > 100) {
-    throw new Error('cashbackPercent must be between 0 and 100')
+    throw new Error(
+      resolvedReward.mode === 'points'
+        ? 'effectiveCashbackPercent from points/miles must be between 0 and 100'
+        : 'cashbackPercent must be between 0 and 100',
+    )
   }
   if (firstInstallmentDays < 0) {
     throw new Error('firstInstallmentDays must be >= 0')
@@ -180,6 +192,16 @@ export function calculate(input: CalculationInput): CalculationResult {
     verdict = verdictFromAdvantage(advantageAmount, tieTolerance)
   }
 
+  const rewardSummary = buildRewardSummary({
+    mode: resolvedReward.mode,
+    effectiveCashbackPercent: cashbackPercent,
+    pointsPerBrl: resolvedReward.pointsPerBrl,
+    totalInstallmentPrice: purchase.totalInstallmentPrice,
+    cashPrice: purchase.cashPrice,
+    applyCashbackOnCash,
+    prepaidAmount: prepaymentSummary?.prepaidAmount,
+  })
+
   return {
     verdict,
     advantageAmount,
@@ -189,6 +211,7 @@ export function calculate(input: CalculationInput): CalculationResult {
     totalCashbackInstallments: sim.totalCashbackInstallments,
     totalCashbackCash,
     cashCashbackFinalNet,
+    rewardSummary,
     totalGrossYield: sim.totalGrossYield,
     totalIofPaid,
     totalIrPaid,

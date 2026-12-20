@@ -2,7 +2,7 @@ import {
   DEFAULT_CDI_ANNUAL_PERCENT,
   getInvestmentPreset,
 } from '../engine'
-import type { PurchaseInputMode, TaxRegime } from '../engine'
+import type { PointsUnit, PurchaseInputMode, TaxRegime } from '../engine'
 import {
   createDefaultFormState,
   type CalculatorFormState,
@@ -38,6 +38,16 @@ const KEY = {
   installments: 'n',
   cashback: 'cb',
   cashbackOnCash: 'cbc',
+  /** Card reward mode: `pts` when pontos/milhas; omitted for cashback. */
+  rewardMode: 'rw',
+  /** Points unit: `usd` | `brl`. */
+  pointsUnit: 'pu',
+  /** Points rate (per US$ or per R$). */
+  pointsRate: 'pr',
+  /** USD → BRL quote. */
+  usdToBrl: 'usd',
+  /** Milheiro value (R$ / 1.000 pts). */
+  milheiro: 'mil',
   firstDays: 'fd',
   investment: 'inv',
   cdiAnnual: 'cdi',
@@ -52,6 +62,23 @@ const KEY = {
   /** Annual prepayment discount % a.a. */
   prepaymentRate: 'antr',
 } as const
+
+const POINTS_UNITS: readonly PointsUnit[] = ['per-usd', 'per-brl'] as const
+const POINTS_UNIT_SET = new Set<string>(POINTS_UNITS)
+
+function encodePointsUnit(unit: PointsUnit): string {
+  return unit === 'per-brl' ? 'brl' : 'usd'
+}
+
+function decodePointsUnit(raw: string | null): PointsUnit | undefined {
+  if (raw === 'brl' || raw === 'per-brl') return 'per-brl'
+  if (raw === 'usd' || raw === 'per-usd') return 'per-usd'
+  return undefined
+}
+
+function isPointsUnit(value: string): value is PointsUnit {
+  return POINTS_UNIT_SET.has(value)
+}
 
 function clamp(n: number, min: number, max: number): number {
   if (!Number.isFinite(n)) return min
@@ -146,6 +173,24 @@ export function encodeFormState(
   if (state.applyCashbackOnCash !== defaults.applyCashbackOnCash) {
     set(KEY.cashbackOnCash, state.applyCashbackOnCash ? '1' : '0')
   }
+
+  // Pontos/milhas: omitted entirely in default cashback mode.
+  if (state.cardRewardMode === 'points') {
+    set(KEY.rewardMode, 'pts')
+    if (state.pointsUnit !== defaults.pointsUnit) {
+      set(KEY.pointsUnit, encodePointsUnit(state.pointsUnit))
+    }
+    if (state.pointsRate !== defaults.pointsRate) {
+      set(KEY.pointsRate, formatParam(state.pointsRate))
+    }
+    if (state.usdToBrl !== defaults.usdToBrl) {
+      set(KEY.usdToBrl, formatParam(state.usdToBrl))
+    }
+    if (state.valuePerThousandPoints !== defaults.valuePerThousandPoints) {
+      set(KEY.milheiro, formatParam(state.valuePerThousandPoints))
+    }
+  }
+
   if (state.firstInstallmentDays !== defaults.firstInstallmentDays) {
     set(KEY.firstDays, String(Math.round(state.firstInstallmentDays)))
   }
@@ -222,6 +267,11 @@ export function decodeFormState(
   const installments = parseNumber(search.get(KEY.installments))
   const cashback = parseNumber(search.get(KEY.cashback))
   const cashbackOnCash = parseBool01(search.get(KEY.cashbackOnCash))
+  const rewardModeRaw = search.get(KEY.rewardMode)
+  const pointsUnitRaw = search.get(KEY.pointsUnit)
+  const pointsRate = parseNumber(search.get(KEY.pointsRate))
+  const usdToBrl = parseNumber(search.get(KEY.usdToBrl))
+  const milheiro = parseNumber(search.get(KEY.milheiro))
   const firstDays = parseNumber(search.get(KEY.firstDays))
   const inv = search.get(KEY.investment)
   const cdiAnnual = parseNumber(search.get(KEY.cdiAnnual))
@@ -263,6 +313,24 @@ export function decodeFormState(
   }
   if (cashbackOnCash !== undefined) {
     next.applyCashbackOnCash = cashbackOnCash
+  }
+  if (rewardModeRaw === 'pts' || rewardModeRaw === 'points') {
+    next.cardRewardMode = 'points'
+  } else if (rewardModeRaw === 'cb' || rewardModeRaw === 'cashback') {
+    next.cardRewardMode = 'cashback'
+  }
+  const decodedUnit = decodePointsUnit(pointsUnitRaw)
+  if (decodedUnit) {
+    next.pointsUnit = decodedUnit
+  }
+  if (pointsRate !== undefined) {
+    next.pointsRate = clamp(pointsRate, 0, 100)
+  }
+  if (usdToBrl !== undefined) {
+    next.usdToBrl = clamp(usdToBrl, 0, 100)
+  }
+  if (milheiro !== undefined) {
+    next.valuePerThousandPoints = clamp(milheiro, 0, 10_000)
   }
   if (firstDays !== undefined) {
     next.firstInstallmentDays = Math.round(clamp(firstDays, 1, 90))
@@ -394,6 +462,9 @@ export function sanitizeFormState(
   const installments = num(record.installments)
   const cashbackPercent = num(record.cashbackPercent)
   const applyCashbackOnCash = bool(record.applyCashbackOnCash)
+  const pointsRate = num(record.pointsRate)
+  const usdToBrl = num(record.usdToBrl)
+  const valuePerThousandPoints = num(record.valuePerThousandPoints)
   const firstInstallmentDays = num(record.firstInstallmentDays)
   const cdiAnnualPercent = num(record.cdiAnnualPercent)
   const cdiPercent = num(record.cdiPercent)
@@ -428,6 +499,21 @@ export function sanitizeFormState(
   }
   if (applyCashbackOnCash !== undefined) {
     next.applyCashbackOnCash = applyCashbackOnCash
+  }
+  if (record.cardRewardMode === 'points' || record.cardRewardMode === 'cashback') {
+    next.cardRewardMode = record.cardRewardMode
+  }
+  if (typeof record.pointsUnit === 'string' && isPointsUnit(record.pointsUnit)) {
+    next.pointsUnit = record.pointsUnit
+  }
+  if (pointsRate !== undefined) {
+    next.pointsRate = clamp(pointsRate, 0, 100)
+  }
+  if (usdToBrl !== undefined) {
+    next.usdToBrl = clamp(usdToBrl, 0, 100)
+  }
+  if (valuePerThousandPoints !== undefined) {
+    next.valuePerThousandPoints = clamp(valuePerThousandPoints, 0, 10_000)
   }
   if (firstInstallmentDays !== undefined) {
     next.firstInstallmentDays = Math.round(clamp(firstInstallmentDays, 1, 90))

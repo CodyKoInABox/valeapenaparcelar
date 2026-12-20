@@ -12,8 +12,22 @@ describe('MethodologyAccordion', () => {
     expect(screen.getByTestId('method-ir')).not.toHaveAttribute('open')
     expect(screen.getByTestId('method-iof')).not.toHaveAttribute('open')
     expect(screen.getByTestId('method-cashback')).not.toHaveAttribute('open')
+    expect(screen.getByTestId('method-points')).not.toHaveAttribute('open')
     expect(screen.getByTestId('method-prepayment')).not.toHaveAttribute('open')
     expect(screen.getByTestId('method-vpl')).not.toHaveAttribute('open')
+  })
+
+  it('explica conversão de pontos/milhas em cashback equivalente', async () => {
+    const user = userEvent.setup()
+    render(<MethodologyAccordion />)
+
+    await user.click(
+      screen.getByTestId('method-points').querySelector('summary')!,
+    )
+
+    expect(screen.getByText(/cashback equivalente/i)).toBeInTheDocument()
+    expect(screen.getByText(/2,2 pts\/US\$/i)).toBeInTheDocument()
+    expect(screen.getByText(/1,00% de cashback/i)).toBeInTheDocument()
   })
 
   it('abre e fecha um painel ao ativar o summary', async () => {
