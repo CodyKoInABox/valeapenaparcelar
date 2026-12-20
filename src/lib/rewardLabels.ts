@@ -31,9 +31,6 @@ export function formatRewardCell(
     return formatCurrency(amountReais)
   }
   const pts = points ?? 0
-  if (pts <= 0 && amountReais <= 0) {
-    return `${formatCurrency(0)} · ~0 pts`
-  }
   return `~${formatNumber(pts, 0)} pts (${formatCurrency(amountReais)})`
 }
 
