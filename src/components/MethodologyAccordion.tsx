@@ -126,6 +126,43 @@ export function MethodologyAccordion({
 
         <details
           className="group rounded-xl border border-border/80 bg-canvas/40 open:bg-canvas/70"
+          data-testid="method-iof"
+        >
+          <summary className="cursor-pointer list-none px-3 py-3 text-sm font-medium text-ink marker:content-none [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center justify-between gap-3">
+              IOF regressivo (&lt; 30 dias)
+              <span
+                aria-hidden
+                className="text-muted transition group-open:rotate-180"
+              >
+                ▾
+              </span>
+            </span>
+          </summary>
+          <div className="border-t border-border/70 px-3 pt-3 pb-3 text-sm leading-relaxed text-muted">
+            <p className="mt-0 mb-2">
+              Em resgates de renda fixa tributável antes de 30 dias corridos, o{' '}
+              <strong className="font-medium text-ink">IOF</strong> incide sobre
+              o rendimento com tabela regressiva oficial: de{' '}
+              <strong className="font-medium text-ink">96% no dia 1</strong> até{' '}
+              <strong className="font-medium text-ink">3% no dia 29</strong>, e{' '}
+              <strong className="font-medium text-ink">0% a partir do dia 30</strong>.
+            </p>
+            <p className="m-0">
+              A ordem brasileira é clara:{' '}
+              <strong className="font-medium text-ink">
+                primeiro o IOF, depois o IR
+              </strong>{' '}
+              sobre o rendimento que sobrou após o IOF. Investimentos isentos
+              (LCI/LCA e Poupança) não pagam IOF nesta simulação. Na prática, o
+              IOF só aparece quando a 1ª fatura (ou outro resgate) ocorre antes
+              do dia 30.
+            </p>
+          </div>
+        </details>
+
+        <details
+          className="group rounded-xl border border-border/80 bg-canvas/40 open:bg-canvas/70"
           data-testid="method-cashback"
         >
           <summary className="cursor-pointer list-none px-3 py-3 text-sm font-medium text-ink marker:content-none [&::-webkit-details-marker]:hidden">

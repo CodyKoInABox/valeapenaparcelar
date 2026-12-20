@@ -179,6 +179,15 @@ export function ComparisonSummary({ result }: { result: CalculationResult }) {
           cash="—"
           installments={formatCurrency(result.totalGrossYield)}
         />
+        {result.totalIofPaid > 0 ? (
+          <div data-testid="comparison-iof-row">
+            <MetricRow
+              label="IOF pago"
+              cash="—"
+              installments={formatCurrency(result.totalIofPaid)}
+            />
+          </div>
+        ) : null}
         <MetricRow
           label="IR pago"
           cash="—"

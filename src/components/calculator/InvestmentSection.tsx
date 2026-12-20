@@ -16,6 +16,7 @@ import type { BcbRatesUiStatus } from '../../hooks/useBcbRates'
 import { BcbRatesStatus } from './BcbRatesStatus'
 import { NumericField } from './ui/NumericField'
 import { SectionCard } from './ui/SectionCard'
+import { ToggleField } from './ui/ToggleField'
 
 type InvestmentSectionProps = {
   state: CalculatorFormState
@@ -47,6 +48,7 @@ export function InvestmentSection({
   const taxHelp =
     TAX_REGIME_OPTIONS.find((option) => option.id === state.taxRegime)?.help ??
     ''
+  const iofExempt = state.taxRegime === 'exempt'
 
   return (
     <SectionCard
@@ -210,6 +212,22 @@ export function InvestmentSection({
           />
         </div>
       ) : null}
+
+      <div className="mt-4">
+        <ToggleField
+          name="applyIof"
+          data-testid="apply-iof-toggle"
+          label="Considerar IOF nos primeiros 30 dias"
+          checked={iofExempt ? false : state.applyIof}
+          disabled={iofExempt}
+          onChange={(applyIof) => onChange({ applyIof })}
+          description={
+            iofExempt
+              ? 'IOF não se aplica a investimentos isentos (LCI/LCA e Poupança).'
+              : 'Tabela regressiva oficial (96% → 3%). Só afeta resgates antes do dia 30 — por exemplo, quando a 1ª fatura vence em menos de 30 dias. O IR incide depois do IOF.'
+          }
+        />
+      </div>
     </SectionCard>
   )
 }

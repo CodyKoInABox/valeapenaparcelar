@@ -73,4 +73,33 @@ describe('MonthlyScheduleTable', () => {
     )
     expect(await screen.findByText('Copiado!')).toBeInTheDocument()
   })
+
+  it('oculta coluna IOF quando totalIofPaid é zero', () => {
+    const result = resultWithInstallments(6)
+    expect(result.totalIofPaid).toBe(0)
+    render(<MonthlyScheduleTable result={result} />)
+    expect(screen.queryByTestId('schedule-iof-header')).not.toBeInTheDocument()
+  })
+
+  it('mostra coluna e badge IOF quando a 1ª fatura é antes do dia 30', () => {
+    const state = {
+      ...createDefaultFormState(),
+      installments: 3,
+      firstInstallmentDays: 15,
+      applyIof: true,
+    }
+    const result = calculate({
+      purchase: formToPurchase(state),
+      investment: formToInvestment(state),
+      cashback: formToCashback(state),
+      options: formToOptions(state),
+    })
+    expect(result.totalIofPaid).toBeGreaterThan(0)
+    render(<MonthlyScheduleTable result={result} />)
+
+    expect(screen.getByTestId('schedule-iof-header')).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('schedule-row-1')).getByText('IOF'),
+    ).toBeInTheDocument()
+  })
 })

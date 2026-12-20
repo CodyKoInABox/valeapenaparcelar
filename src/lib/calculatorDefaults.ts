@@ -30,6 +30,11 @@ export type CalculatorFormState = {
   annualRatePercent: number
   taxRegime: TaxRegime
   fixedIrPercent: number
+  /**
+   * Consider regressive IOF on yield for redemptions before day 30.
+   * Ignored for exempt regimes (LCI/LCA, Poupança). Default `true`.
+   */
+  applyIof: boolean
   /** When true, rate comes from CDI multiplier; otherwise from annualRatePercent. */
   useCdiLink: boolean
 }
@@ -113,6 +118,7 @@ export function createDefaultFormState(): CalculatorFormState {
     annualRatePercent: DEFAULT_CDI_ANNUAL_PERCENT,
     taxRegime: defaultPreset.taxRegime,
     fixedIrPercent: 15,
+    applyIof: true,
     useCdiLink: true,
   }
 }
@@ -137,6 +143,7 @@ export const EXAMPLE_SCENARIOS: readonly ExampleScenario[] = [
       annualRatePercent: current.annualRatePercent,
       taxRegime: current.taxRegime,
       fixedIrPercent: current.fixedIrPercent,
+      applyIof: current.applyIof,
       useCdiLink: current.useCdiLink,
       mode: 'list-plus-discount',
       listPrice: 3000,
@@ -157,6 +164,7 @@ export const EXAMPLE_SCENARIOS: readonly ExampleScenario[] = [
       annualRatePercent: current.annualRatePercent,
       taxRegime: current.taxRegime,
       fixedIrPercent: current.fixedIrPercent,
+      applyIof: current.applyIof,
       useCdiLink: current.useCdiLink,
       mode: 'cash-vs-total',
       cashPrice: 2700,
@@ -177,6 +185,7 @@ export const EXAMPLE_SCENARIOS: readonly ExampleScenario[] = [
       annualRatePercent: current.annualRatePercent,
       taxRegime: current.taxRegime,
       fixedIrPercent: current.fixedIrPercent,
+      applyIof: current.applyIof,
       useCdiLink: current.useCdiLink,
       mode: 'cash-vs-total',
       cashPrice: 3000,
@@ -226,6 +235,7 @@ export function formToInvestment(state: CalculatorFormState): InvestmentInput {
     taxRegime: state.taxRegime,
     fixedIrPercent:
       state.taxRegime === 'fixed' ? state.fixedIrPercent : undefined,
+    applyIof: state.taxRegime === 'exempt' ? false : state.applyIof,
   }
 
   if (state.useCdiLink) {

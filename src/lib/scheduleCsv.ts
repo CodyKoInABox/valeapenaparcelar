@@ -1,10 +1,12 @@
 import { formatNumber, type MonthBreakdown } from '../engine'
 
-const CSV_HEADERS = [
+const CSV_HEADERS_BASE = [
   'Mês',
   'Dias corridos',
   'Saldo inicial',
   'Rendimento bruto',
+  'Alíquota IOF',
+  'IOF pago',
   'Alíquota IR',
   'IR pago',
   'Parcela',
@@ -26,6 +28,8 @@ export function buildScheduleCsv(schedule: readonly MonthBreakdown[]): string {
       String(row.elapsedDays),
       csvNumber(row.openingBalanceGross),
       csvNumber(row.grossYield),
+      csvNumber(row.iofRate * 100),
+      csvNumber(row.iofPaid),
       csvNumber(row.irRate * 100),
       csvNumber(row.irPaid),
       csvNumber(row.installmentDue),
@@ -35,5 +39,5 @@ export function buildScheduleCsv(schedule: readonly MonthBreakdown[]): string {
       csvNumber(row.closingBalanceGross),
     ].join(';'),
   )
-  return [CSV_HEADERS.join(';'), ...rows].join('\n')
+  return [CSV_HEADERS_BASE.join(';'), ...rows].join('\n')
 }

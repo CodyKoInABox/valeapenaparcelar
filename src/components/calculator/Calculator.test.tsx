@@ -98,6 +98,44 @@ describe('Calculator', () => {
     expect(after).not.toEqual(before)
   })
 
+  it('mostra toggle de IOF e oculta IOF pago com 1ª fatura em 30 dias', () => {
+    render(<Calculator />)
+
+    expect(screen.getByTestId('apply-iof-toggle')).toBeInTheDocument()
+    expect(
+      screen.getByRole('checkbox', {
+        name: /considerar iof nos primeiros 30 dias/i,
+      }),
+    ).toBeChecked()
+    expect(screen.queryByTestId('comparison-iof-row')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('schedule-iof-header')).not.toBeInTheDocument()
+  })
+
+  it('com 1ª fatura em 15 dias, exibe IOF no comparativo e no cronograma', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await user.click(screen.getByRole('button', { name: /opções da fatura/i }))
+    await user.click(screen.getByRole('button', { name: /^15d$/i }))
+
+    expect(screen.getAllByTestId('comparison-iof-row').length).toBeGreaterThan(0)
+    expect(screen.getByTestId('schedule-iof-header')).toBeInTheDocument()
+    expect(screen.getByTestId('comparison-row-iofPaid')).toBeInTheDocument()
+  })
+
+  it('desabilita IOF no preset LCI/LCA isento', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await user.click(screen.getByRole('option', { name: /lci\/lca 90%/i }))
+
+    const iofToggle = screen.getByRole('checkbox', {
+      name: /considerar iof nos primeiros 30 dias/i,
+    })
+    expect(iofToggle).toBeDisabled()
+    expect(iofToggle).not.toBeChecked()
+  })
+
   it('mantém labels acessíveis e navegação por teclado nos modos', async () => {
     const user = userEvent.setup()
     render(<Calculator />)

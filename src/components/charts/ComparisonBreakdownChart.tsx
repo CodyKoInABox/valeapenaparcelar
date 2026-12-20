@@ -14,6 +14,7 @@ type ComparisonBreakdownChartProps = {
 type MetricKey =
   | 'effectiveCost'
   | 'grossYield'
+  | 'iofPaid'
   | 'irPaid'
   | 'cashback'
   | 'netAdvantage'
@@ -32,7 +33,7 @@ const BAR_GAP = 6
 const BAR_H = 14
 
 function buildMetrics(result: CalculationResult): MetricRow[] {
-  return [
+  const rows: MetricRow[] = [
     {
       key: 'effectiveCost',
       label: 'Custo líquido efetivo',
@@ -45,6 +46,18 @@ function buildMetrics(result: CalculationResult): MetricRow[] {
       cash: 0,
       installments: result.totalGrossYield,
     },
+  ]
+
+  if (result.totalIofPaid > 0) {
+    rows.push({
+      key: 'iofPaid',
+      label: 'IOF pago',
+      cash: 0,
+      installments: result.totalIofPaid,
+    })
+  }
+
+  rows.push(
     {
       key: 'irPaid',
       label: 'IR pago',
@@ -64,7 +77,9 @@ function buildMetrics(result: CalculationResult): MetricRow[] {
       installments:
         result.verdict === 'installments' ? result.advantageAmount : 0,
     },
-  ]
+  )
+
+  return rows
 }
 
 export function ComparisonBreakdownChart({

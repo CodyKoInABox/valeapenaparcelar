@@ -10,6 +10,7 @@ describe('MethodologyAccordion', () => {
     expect(screen.getByTestId('methodology-accordion')).toBeInTheDocument()
     expect(screen.getByTestId('method-opportunity')).not.toHaveAttribute('open')
     expect(screen.getByTestId('method-ir')).not.toHaveAttribute('open')
+    expect(screen.getByTestId('method-iof')).not.toHaveAttribute('open')
     expect(screen.getByTestId('method-cashback')).not.toHaveAttribute('open')
     expect(screen.getByTestId('method-vpl')).not.toHaveAttribute('open')
   })
@@ -39,5 +40,15 @@ describe('MethodologyAccordion', () => {
     expect(screen.getByText('20%')).toBeInTheDocument()
     expect(screen.getByText('17,5%')).toBeInTheDocument()
     expect(screen.getByText('15%')).toBeInTheDocument()
+  })
+
+  it('explica IOF regressivo e ordem IOF → IR', async () => {
+    const user = userEvent.setup()
+    render(<MethodologyAccordion />)
+
+    await user.click(screen.getByTestId('method-iof').querySelector('summary')!)
+
+    expect(screen.getByText(/96% no dia 1/i)).toBeInTheDocument()
+    expect(screen.getByText(/primeiro o IOF, depois o IR/i)).toBeInTheDocument()
   })
 })

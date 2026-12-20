@@ -42,6 +42,7 @@ export function MonthlyScheduleTable({
     return installmentRows.reduce(
       (acc, row) => ({
         grossYield: acc.grossYield + row.grossYield,
+        iofPaid: acc.iofPaid + row.iofPaid,
         irPaid: acc.irPaid + row.irPaid,
         installmentDue: acc.installmentDue + row.installmentDue,
         cashback: acc.cashback + row.cashback,
@@ -50,6 +51,7 @@ export function MonthlyScheduleTable({
       }),
       {
         grossYield: 0,
+        iofPaid: 0,
         irPaid: 0,
         installmentDue: 0,
         cashback: 0,
@@ -60,6 +62,7 @@ export function MonthlyScheduleTable({
   }, [installmentRows])
 
   const hasAnyDeficit = schedule.some((row) => row.outOfPocketDeficit > 0)
+  const hasAnyIof = schedule.some((row) => row.iofPaid > 0)
 
   async function handleCopyCsv() {
     const csv = buildScheduleCsv(schedule)
@@ -83,7 +86,7 @@ export function MonthlyScheduleTable({
             Cronograma mês a mês
           </h3>
           <p className="mt-1 mb-0 text-sm text-muted">
-            Cada real de rendimento, IR, cashback e saldo ao longo do tempo.
+            Cada real de rendimento, IOF, IR, cashback e saldo ao longo do tempo.
           </p>
         </div>
         <button
@@ -107,9 +110,11 @@ export function MonthlyScheduleTable({
         className="max-h-[min(28rem,70vh)] overflow-auto rounded-xl border border-border/80"
         data-testid="schedule-scroll"
       >
-        <table className="min-w-[52rem] border-separate border-spacing-0 text-sm">
+        <table
+          className={`border-separate border-spacing-0 text-sm ${hasAnyIof ? 'min-w-[60rem]' : 'min-w-[52rem]'}`}
+        >
           <caption className="sr-only">
-            Cronograma mensal de saldo, rendimento, IR, parcelas e cashback
+            Cronograma mensal de saldo, rendimento, IOF, IR, parcelas e cashback
           </caption>
           <thead className="sticky top-0 z-[2]">
             <tr className="bg-surface text-left text-xs font-semibold tracking-wide text-muted uppercase">
@@ -125,6 +130,15 @@ export function MonthlyScheduleTable({
               <th scope="col" className="border-b border-border px-3 py-2.5 text-right">
                 Rend. bruto
               </th>
+              {hasAnyIof ? (
+                <th
+                  scope="col"
+                  className="border-b border-border px-3 py-2.5 text-right"
+                  data-testid="schedule-iof-header"
+                >
+                  IOF
+                </th>
+              ) : null}
               <th scope="col" className="border-b border-border px-3 py-2.5 text-right">
                 Alíquota / IR
               </th>
@@ -150,6 +164,7 @@ export function MonthlyScheduleTable({
           <tbody>
             {visibleRows.map((row) => {
               const deficit = row.outOfPocketDeficit > 0
+              const rowHasIof = row.iofPaid > 0
               return (
                 <tr
                   key={row.month}
@@ -166,6 +181,11 @@ export function MonthlyScheduleTable({
                         Déficit
                       </span>
                     ) : null}
+                    {rowHasIof ? (
+                      <span className="ml-2 inline-flex rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-accent uppercase">
+                        IOF
+                      </span>
+                    ) : null}
                   </th>
                   <td className="border-b border-border/70 px-3 py-2 text-right text-ink tabular-nums">
                     {formatCurrency(row.openingBalanceGross)}
@@ -173,6 +193,21 @@ export function MonthlyScheduleTable({
                   <td className="border-b border-border/70 px-3 py-2 text-right text-ink tabular-nums">
                     {formatCurrency(row.grossYield)}
                   </td>
+                  {hasAnyIof ? (
+                    <td className="border-b border-border/70 px-3 py-2 text-right text-ink tabular-nums">
+                      {rowHasIof ? (
+                        <>
+                          <span className="text-muted">
+                            {formatPercent(row.iofRate * 100, 0)}
+                          </span>
+                          <span className="mx-1 text-muted">·</span>
+                          {formatCurrency(row.iofPaid)}
+                        </>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  ) : null}
                   <td className="border-b border-border/70 px-3 py-2 text-right text-ink tabular-nums">
                     <span className="text-muted">
                       {formatPercent(row.irRate * 100, 1)}
@@ -218,6 +253,11 @@ export function MonthlyScheduleTable({
               <td className="border-t border-border px-3 py-2.5 text-right tabular-nums">
                 {formatCurrency(totals.grossYield)}
               </td>
+              {hasAnyIof ? (
+                <td className="border-t border-border px-3 py-2.5 text-right tabular-nums">
+                  {formatCurrency(totals.iofPaid)}
+                </td>
+              ) : null}
               <td className="border-t border-border px-3 py-2.5 text-right tabular-nums">
                 {formatCurrency(totals.irPaid)}
               </td>
