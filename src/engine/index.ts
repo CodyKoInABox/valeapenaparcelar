@@ -15,7 +15,16 @@ export {
   pricePresentValue,
   resolveAnnualRatePercent,
 } from './rates'
-export { regressiveIrRate, resolveIrRate } from './tax'
+export {
+  effectiveYieldTaxRate,
+  getIofRate,
+  IOF_RATES_BY_DAY,
+  regressiveIrRate,
+  resolveIofRate,
+  resolveIrRate,
+  shouldApplyIof,
+  taxesOnYieldPortion,
+} from './tax'
 export {
   CASHBACK_PRESETS,
   DEFAULT_CDI_ANNUAL_PERCENT,
