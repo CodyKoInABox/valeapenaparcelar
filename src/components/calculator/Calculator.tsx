@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { BreakdownSection } from '../BreakdownSection'
 import { PurchaseSection } from './PurchaseSection'
 import { CashbackSection } from './CashbackSection'
@@ -8,10 +9,43 @@ import {
   ComparisonSummary,
   VerdictPanel,
 } from './VerdictPanel'
+import { useBcbRates } from '../../hooks/useBcbRates'
 import { useCalculatorState } from '../../hooks/useCalculatorState'
+import {
+  applyBcbReferenceToForm,
+  bcbApplyButtonLabel,
+  shouldAutoApplyBcbRates,
+} from '../../lib/bcbRateSync'
+import { hasExplicitRateQuery } from '../../lib/urlState'
 
 export function Calculator() {
   const { state, patch, replace, reset, computation } = useCalculatorState()
+  const { rates: bcbRates, status: bcbStatus, refresh: refreshBcbRates } =
+    useBcbRates()
+  const [rateLocked, setRateLocked] = useState(() =>
+    typeof window !== 'undefined'
+      ? hasExplicitRateQuery(window.location.search)
+      : false,
+  )
+
+  useEffect(() => {
+    if (!bcbRates) return
+    if (!shouldAutoApplyBcbRates(state, bcbRates, rateLocked)) return
+    patch(applyBcbReferenceToForm(state, bcbRates))
+    // patch is a setState wrapper; relevant inputs are listed explicitly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid re-running on unrelated form edits
+  }, [
+    bcbRates,
+    rateLocked,
+    state.cdiAnnualPercent,
+    state.cdiPercent,
+    state.useCdiLink,
+    state.investmentPresetId,
+    state.annualRatePercent,
+  ])
+
+  const applyLabel =
+    bcbRates != null ? bcbApplyButtonLabel(state, bcbRates) : null
 
   return (
     <div className="w-full" data-testid="calculator">
@@ -28,7 +62,14 @@ export function Calculator() {
         </p>
       </header>
 
-      <ScenarioBar state={state} onApplyScenario={replace} onReset={reset} />
+      <ScenarioBar
+        state={state}
+        onApplyScenario={replace}
+        onReset={() => {
+          setRateLocked(false)
+          reset()
+        }}
+      />
 
       {computation.ok ? (
         <div className="sticky top-0 z-20 -mx-4 mt-5 border-b border-border/80 bg-canvas/95 px-4 py-3 backdrop-blur-md lg:hidden">
@@ -55,6 +96,21 @@ export function Calculator() {
             state={state}
             onChange={patch}
             onReplace={replace}
+            bcbRates={bcbRates}
+            bcbStatus={bcbStatus}
+            onRefreshBcbRates={() => {
+              void refreshBcbRates()
+            }}
+            bcbApplyLabel={applyLabel}
+            onApplyBcbRates={
+              bcbRates
+                ? () => {
+                    setRateLocked(false)
+                    patch(applyBcbReferenceToForm(state, bcbRates))
+                  }
+                : undefined
+            }
+            onManualRateEdit={() => setRateLocked(true)}
           />
         </form>
 

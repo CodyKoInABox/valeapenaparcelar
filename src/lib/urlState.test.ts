@@ -5,6 +5,7 @@ import {
   buildShareUrl,
   decodeFormState,
   encodeFormState,
+  hasExplicitRateQuery,
   hasSimulationQuery,
   persistSimulation,
   readStoredSimulation,
@@ -156,6 +157,14 @@ describe('urlState resilience', () => {
     expect(hasSimulationQuery('')).toBe(false)
     expect(hasSimulationQuery('utm_source=x')).toBe(false)
     expect(hasSimulationQuery('cb=1')).toBe(true)
+  })
+
+  it('detects explicit CDI / custom rate query params for BCB lock', () => {
+    expect(hasExplicitRateQuery('')).toBe(false)
+    expect(hasExplicitRateQuery('cb=1&n=12')).toBe(false)
+    expect(hasExplicitRateQuery('cdi=13.5')).toBe(true)
+    expect(hasExplicitRateQuery('rate=12')).toBe(true)
+    expect(hasExplicitRateQuery('m=cash-vs-total&rate=11.5&n=10')).toBe(true)
   })
 
   it('sanitizeFormState rejects non-objects and clamps numbers', () => {
