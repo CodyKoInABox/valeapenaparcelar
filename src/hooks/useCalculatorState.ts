@@ -6,6 +6,7 @@ import {
   formToCashback,
   formToInvestment,
   formToOptions,
+  formToPrepayment,
   formToPurchase,
   type CalculatorFormState,
 } from '../lib/calculatorDefaults'
@@ -57,6 +58,7 @@ export function useCalculatorState(
         purchase: formToPurchase(state),
         investment: formToInvestment(state),
         cashback: formToCashback(state),
+        prepayment: formToPrepayment(state),
         options: formToOptions(state),
       })
       return { ok: true, result }

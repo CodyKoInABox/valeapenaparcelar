@@ -4,6 +4,10 @@ import {
 } from './breakeven'
 import { normalizePurchase } from './normalize'
 import {
+  DEFAULT_PREPAYMENT_ANNUAL_DISCOUNT_PERCENT,
+  simulatePrepaymentPath,
+} from './prepayment'
+import {
   annualPercentToMonthlyRate,
   presentValue,
   resolveAnnualRatePercent,
@@ -16,6 +20,7 @@ import {
 import type {
   CalculationInput,
   CalculationResult,
+  PrepaymentSummary,
   Verdict,
 } from './types'
 
@@ -31,8 +36,29 @@ function verdictFromAdvantage(
 }
 
 /**
+ * Pick the lowest effective-cost strategy among cash / installments /
+ * prepayment. Strategies within `tieTolerance` of the best cost are ties.
+ */
+function verdictFromThreeWay(
+  effectiveCostCash: number,
+  effectiveCostInstallments: number,
+  effectiveCostPrepayment: number,
+  tieTolerance: number,
+): Verdict {
+  const entries: Array<{ verdict: Exclude<Verdict, 'tie'>; cost: number }> = [
+    { verdict: 'cash', cost: effectiveCostCash },
+    { verdict: 'installments', cost: effectiveCostInstallments },
+    { verdict: 'prepayment', cost: effectiveCostPrepayment },
+  ]
+  const bestCost = Math.min(...entries.map((e) => e.cost))
+  const winners = entries.filter((e) => e.cost - bestCost <= tieTolerance)
+  if (winners.length >= 2) return 'tie'
+  return winners[0]?.verdict ?? 'tie'
+}
+
+/**
  * Compare paying à vista vs parcelar no cartão, given investment yield,
- * Brazilian IR, and optional cashback.
+ * Brazilian IR/IOF, optional cashback, and optional installment prepayment.
  *
  * Pure function — no I/O, no UI. Safe to call from React, workers, or tests.
  */
@@ -50,11 +76,24 @@ export function calculate(input: CalculationInput): CalculationResult {
     input.options?.firstInstallmentDays ?? DEFAULT_FIRST_INSTALLMENT_DAYS
   const tieTolerance = input.options?.tieTolerance ?? DEFAULT_TIE_TOLERANCE
 
+  const prepaymentEnabled = input.prepayment?.enabled === true
+  const prepaymentAnnualDiscount =
+    input.prepayment?.annualDiscountPercent ??
+    DEFAULT_PREPAYMENT_ANNUAL_DISCOUNT_PERCENT
+
   if (cashbackPercent < 0 || cashbackPercent > 100) {
     throw new Error('cashbackPercent must be between 0 and 100')
   }
   if (firstInstallmentDays < 0) {
     throw new Error('firstInstallmentDays must be >= 0')
+  }
+  if (
+    prepaymentEnabled &&
+    (!Number.isFinite(prepaymentAnnualDiscount) ||
+      prepaymentAnnualDiscount < 0 ||
+      prepaymentAnnualDiscount > 100)
+  ) {
+    throw new Error('prepayment.annualDiscountPercent must be between 0 and 100')
   }
 
   const sim = simulateInstallmentPath({
@@ -114,8 +153,35 @@ export function calculate(input: CalculationInput): CalculationResult {
     purchase,
   )
 
+  let prepaymentSummary: PrepaymentSummary | undefined
+  let verdict: Verdict
+
+  if (prepaymentEnabled) {
+    prepaymentSummary = simulatePrepaymentPath({
+      purchase,
+      annualRatePercent,
+      taxRegime,
+      fixedIrPercent,
+      applyIof,
+      cashbackPercent,
+      firstInstallmentDays,
+      horizonDays: sim.horizonDays,
+      annualDiscountPercent: prepaymentAnnualDiscount,
+      effectiveCostCash,
+      effectiveCostInstallments,
+    })
+    verdict = verdictFromThreeWay(
+      effectiveCostCash,
+      effectiveCostInstallments,
+      prepaymentSummary.effectiveCost,
+      tieTolerance,
+    )
+  } else {
+    verdict = verdictFromAdvantage(advantageAmount, tieTolerance)
+  }
+
   return {
-    verdict: verdictFromAdvantage(advantageAmount, tieTolerance),
+    verdict,
     advantageAmount,
     advantagePresentValue,
     advantagePercentOfCash,
@@ -134,6 +200,7 @@ export function calculate(input: CalculationInput): CalculationResult {
     finalRedemptionIr: sim.finalRedemptionIr,
     effectiveCostCash,
     effectiveCostInstallments,
+    ...(prepaymentSummary ? { prepaymentSummary } : {}),
     breakEvenCashDiscountPercent,
     breakEvenAnnualRatePercent,
     monthlySchedule: sim.monthlySchedule,

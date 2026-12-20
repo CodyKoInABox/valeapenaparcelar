@@ -47,6 +47,10 @@ const KEY = {
   fixedIr: 'fir',
   useCdiLink: 'link',
   applyIof: 'iof',
+  /** Antecipação de parcelas enabled (`1` when on; omitted when off). */
+  prepayment: 'ant',
+  /** Annual prepayment discount % a.a. */
+  prepaymentRate: 'antr',
 } as const
 
 function clamp(n: number, min: number, max: number): number {
@@ -175,6 +179,20 @@ export function encodeFormState(
     set(KEY.applyIof, state.applyIof ? '1' : '0')
   }
 
+  // Prepayment: omitted entirely when disabled; `ant=1&antr=…` when on.
+  if (state.prepaymentEnabled) {
+    set(KEY.prepayment, '1')
+    if (
+      state.prepaymentAnnualDiscountPercent !==
+      defaults.prepaymentAnnualDiscountPercent
+    ) {
+      set(
+        KEY.prepaymentRate,
+        formatParam(state.prepaymentAnnualDiscountPercent),
+      )
+    }
+  }
+
   return params
 }
 
@@ -213,6 +231,8 @@ export function decodeFormState(
   const fixedIr = parseNumber(search.get(KEY.fixedIr))
   const useCdiLink = parseBool01(search.get(KEY.useCdiLink))
   const applyIof = parseBool01(search.get(KEY.applyIof))
+  const prepaymentEnabled = parseBool01(search.get(KEY.prepayment))
+  const prepaymentRate = parseNumber(search.get(KEY.prepaymentRate))
 
   if (price !== undefined) {
     const clamped = clamp(price, 0.01, 10_000_000)
@@ -302,6 +322,12 @@ export function decodeFormState(
   if (applyIof !== undefined) {
     next.applyIof = applyIof
   }
+  if (prepaymentEnabled !== undefined) {
+    next.prepaymentEnabled = prepaymentEnabled
+  }
+  if (prepaymentRate !== undefined) {
+    next.prepaymentAnnualDiscountPercent = clamp(prepaymentRate, 0, 100)
+  }
 
   // Keep derived list/cash fields coherent for mode switches in the UI.
   if (next.mode === 'list-plus-discount') {
@@ -375,6 +401,10 @@ export function sanitizeFormState(
   const fixedIrPercent = num(record.fixedIrPercent)
   const useCdiLink = bool(record.useCdiLink)
   const applyIof = bool(record.applyIof)
+  const prepaymentEnabled = bool(record.prepaymentEnabled)
+  const prepaymentAnnualDiscountPercent = num(
+    record.prepaymentAnnualDiscountPercent,
+  )
 
   if (listPrice !== undefined) next.listPrice = clamp(listPrice, 0.01, 10_000_000)
   if (cashPrice !== undefined) next.cashPrice = clamp(cashPrice, 0.01, 10_000_000)
@@ -423,6 +453,16 @@ export function sanitizeFormState(
   }
   if (useCdiLink !== undefined) next.useCdiLink = useCdiLink
   if (applyIof !== undefined) next.applyIof = applyIof
+  if (prepaymentEnabled !== undefined) {
+    next.prepaymentEnabled = prepaymentEnabled
+  }
+  if (prepaymentAnnualDiscountPercent !== undefined) {
+    next.prepaymentAnnualDiscountPercent = clamp(
+      prepaymentAnnualDiscountPercent,
+      0,
+      100,
+    )
+  }
 
   return next
 }

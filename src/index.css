@@ -20,6 +20,8 @@
   --color-warn-soft: var(--vap-warn-soft);
   --color-neutral: var(--vap-neutral);
   --color-neutral-soft: var(--vap-neutral-soft);
+  --color-prepay: var(--vap-prepay);
+  --color-prepay-soft: var(--vap-prepay-soft);
 }
 
 :root {
@@ -39,6 +41,9 @@
   --vap-warn-soft: #fef3c7;
   --vap-neutral: #475569;
   --vap-neutral-soft: #e2e8f0;
+  /* Distinct violet-teal accent for Parcelar + Antecipar */
+  --vap-prepay: #5b5fdb;
+  --vap-prepay-soft: #e4e8fb;
 
   &:has(> head > meta[name='color-scheme'][content='dark']) {
     color-scheme: dark;
@@ -64,6 +69,8 @@
   --vap-warn-soft: #3b2a0a;
   --vap-neutral: #94a3b8;
   --vap-neutral-soft: #1e293b;
+  --vap-prepay: #8b9cf7;
+  --vap-prepay-soft: #1c2340;
 }
 
 @layer base {

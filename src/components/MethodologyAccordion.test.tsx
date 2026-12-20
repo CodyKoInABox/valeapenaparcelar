@@ -12,6 +12,7 @@ describe('MethodologyAccordion', () => {
     expect(screen.getByTestId('method-ir')).not.toHaveAttribute('open')
     expect(screen.getByTestId('method-iof')).not.toHaveAttribute('open')
     expect(screen.getByTestId('method-cashback')).not.toHaveAttribute('open')
+    expect(screen.getByTestId('method-prepayment')).not.toHaveAttribute('open')
     expect(screen.getByTestId('method-vpl')).not.toHaveAttribute('open')
   })
 
@@ -50,5 +51,17 @@ describe('MethodologyAccordion', () => {
 
     expect(screen.getByText(/96% no dia 1/i)).toBeInTheDocument()
     expect(screen.getByText(/primeiro o IOF, depois o IR/i)).toBeInTheDocument()
+  })
+
+  it('explica antecipação de parcelas no mesmo horizonte', async () => {
+    const user = userEvent.setup()
+    render(<MethodologyAccordion />)
+
+    await user.click(
+      screen.getByTestId('method-prepayment').querySelector('summary')!,
+    )
+
+    expect(screen.getByText(/Nubank, Inter e Itaú/i)).toBeInTheDocument()
+    expect(screen.getByText(/mesmo horizonte \(mês N\)/i)).toBeInTheDocument()
   })
 })

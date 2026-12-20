@@ -1,8 +1,15 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import {
+  computePrepaidAmount,
+  formatCurrency,
+  normalizePurchase,
+} from '../../engine'
 import {
   CASHBACK_CHIPS,
   FIRST_INSTALLMENT_DAY_CHIPS,
+  PREPAYMENT_DISCOUNT_CHIPS,
+  formToPurchase,
   type CalculatorFormState,
 } from '../../lib/calculatorDefaults'
 import { ChipGroup } from './ui/ChipGroup'
@@ -17,6 +24,25 @@ type CashbackSectionProps = {
 
 export function CashbackSection({ state, onChange }: CashbackSectionProps) {
   const [invoiceOpen, setInvoiceOpen] = useState(false)
+
+  const prepaymentHint = useMemo(() => {
+    if (!state.prepaymentEnabled) return null
+    try {
+      const purchase = normalizePurchase(formToPurchase(state))
+      const prepaid = computePrepaidAmount(
+        purchase.installmentAmount,
+        purchase.installments,
+        state.prepaymentAnnualDiscountPercent,
+      )
+      const discount = purchase.totalInstallmentPrice - prepaid
+      return {
+        prepaid,
+        discount,
+      }
+    } catch {
+      return null
+    }
+  }, [state])
 
   return (
     <SectionCard
@@ -55,6 +81,66 @@ export function CashbackSection({ state, onChange }: CashbackSectionProps) {
           checked={state.applyCashbackOnCash}
           onChange={(applyCashbackOnCash) => onChange({ applyCashbackOnCash })}
         />
+      </div>
+
+      <div className="mt-4" data-testid="prepayment-controls">
+        <ToggleField
+          name="prepaymentEnabled"
+          label="Simular antecipação de parcelas (ex: Nubank / Inter)"
+          description="Compara pagar à vista, parcelar normal e parcelar + antecipar na 1ª fatura com o desconto do banco."
+          checked={state.prepaymentEnabled}
+          onChange={(prepaymentEnabled) => onChange({ prepaymentEnabled })}
+          data-testid="prepayment-toggle"
+        />
+
+        {state.prepaymentEnabled ? (
+          <div
+            className="mt-3 space-y-3 rounded-xl border border-prepay/25 bg-prepay-soft/40 px-3 py-3"
+            data-testid="prepayment-settings"
+          >
+            <ChipGroup
+              label="Desconto anual rápido"
+              value={state.prepaymentAnnualDiscountPercent}
+              options={PREPAYMENT_DISCOUNT_CHIPS.map((n) => ({
+                value: n,
+                label: `${n}%`,
+              }))}
+              onChange={(prepaymentAnnualDiscountPercent) =>
+                onChange({ prepaymentAnnualDiscountPercent })
+              }
+            />
+            <div className="max-w-xs">
+              <NumericField
+                name="prepaymentAnnualDiscountPercent"
+                label="Desconto anual da antecipação (% a.a.)"
+                suffix="% a.a."
+                value={state.prepaymentAnnualDiscountPercent}
+                min={0}
+                max={100}
+                hint="Taxa anual que o banco usa para descontar parcelas futuras (ex.: 5%–12% a.a.)."
+                onChange={(prepaymentAnnualDiscountPercent) =>
+                  onChange({ prepaymentAnnualDiscountPercent })
+                }
+              />
+            </div>
+            {prepaymentHint ? (
+              <p
+                className="m-0 text-xs leading-relaxed text-muted"
+                data-testid="prepayment-hint"
+              >
+                Total antecipado:{' '}
+                <span className="font-medium text-ink tabular-nums">
+                  {formatCurrency(prepaymentHint.prepaid)}
+                </span>
+                {' · '}
+                Desconto de{' '}
+                <span className="font-medium text-prepay tabular-nums">
+                  {formatCurrency(prepaymentHint.discount)}
+                </span>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="mt-4 border-t border-border/80 pt-3">
