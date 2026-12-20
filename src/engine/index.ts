@@ -39,6 +39,19 @@ export {
   POUPANCA_ANNUAL_PERCENT,
 } from './presets'
 export {
+  buildRewardSummary,
+  DEFAULT_CARD_REWARD_POINTS,
+  DEFAULT_POINTS_RATE,
+  DEFAULT_POINTS_UNIT,
+  DEFAULT_USD_TO_BRL,
+  DEFAULT_VALUE_PER_THOUSAND_POINTS,
+  estimatePointsEarned,
+  pointsPerBrl,
+  pointsToEffectiveCashbackPercent,
+  resolveCardReward,
+  resolveEffectiveCashbackPercent,
+} from './rewards'
+export {
   formatCurrency,
   formatDays,
   formatMonths,
@@ -51,6 +64,8 @@ export type {
   CalculationInput,
   CalculationOptions,
   CalculationResult,
+  CardRewardInput,
+  CardRewardMode,
   CashbackInput,
   CashbackPreset,
   InvestmentCategory,
@@ -58,6 +73,7 @@ export type {
   InvestmentPreset,
   MonthBreakdown,
   NormalizedPurchase,
+  PointsUnit,
   PrepaymentInput,
   PrepaymentSummary,
   PurchaseInput,
@@ -66,6 +82,7 @@ export type {
   PurchaseInputCashVsTotal,
   PurchaseInputListPlusDiscount,
   PurchaseInputMode,
+  RewardSummary,
   TaxRegime,
   Verdict,
 } from './types'

@@ -85,14 +85,64 @@ export interface InvestmentInput {
   applyIof?: boolean
 }
 
+/** How the card reward is configured in the UI / URL. */
+export type CardRewardMode = 'cashback' | 'points'
+
+/** Accrual base for pontos/milhas. */
+export type PointsUnit = 'per-usd' | 'per-brl'
+
+/**
+ * Optional card reward configuration alongside `cashbackPercent`.
+ * When omitted or `mode === 'cashback'`, the engine uses `cashbackPercent`.
+ * When `mode === 'points'`, pontos/milhas are converted into an equivalent
+ * cashback percent that feeds the same reward timing paths.
+ */
+export interface CardRewardInput {
+  mode: CardRewardMode
+  /** Accrual base. Default `'per-usd'` when switching to points. */
+  pointsUnit?: PointsUnit
+  /** Points per US$ or per R$, depending on `pointsUnit`. Default `2.2`. */
+  pointsRate?: number
+  /** USD → BRL quote used when `pointsUnit === 'per-usd'`. Default `5.5`. */
+  usdToBrl?: number
+  /**
+   * R$ value of 1.000 points (milheiro). Default `25`
+   * → ~1,00% equivalent cashback with the other defaults.
+   */
+  valuePerThousandPoints?: number
+}
+
 export interface CashbackInput {
-  /** Cashback percent of each payment (0–100). */
+  /** Cashback percent of each payment (0–100). Ignored when points mode is on. */
   cashbackPercent?: number
   /**
-   * Whether the cash (à vista) purchase also earns cashback.
+   * Whether the cash (à vista) purchase also earns cashback / points.
    * Default `false` — typical for Pix/boleto.
    */
   applyCashbackOnCash?: boolean
+  /**
+   * Optional pontos/milhas configuration. Omitted → cashback mode
+   * (full backward compatibility).
+   */
+  cardReward?: CardRewardInput
+}
+
+/** Reward metadata exposed on `CalculationResult` for UI labels. */
+export interface RewardSummary {
+  mode: CardRewardMode
+  /** Percent fed into installment / cash / prepayment reward paths. */
+  effectiveCashbackPercent: number
+  /** Points per R$ 1 (0 in cashback mode). */
+  pointsPerBrl: number
+  /** Estimated points on the full installment total. */
+  installmentsPoints: number
+  /** Estimated points on the cash price when `applyCashbackOnCash` is on. */
+  cashPoints: number
+  /**
+   * Estimated points on the prepaid invoice amount when prepayment is enabled;
+   * otherwise `0`.
+   */
+  prepaymentPoints: number
 }
 
 /**
@@ -228,6 +278,11 @@ export interface CalculationResult {
   totalCashbackCash: number
   /** Future value (net of IOF/IR) of cash-purchase cashback at the horizon. */
   cashCashbackFinalNet: number
+  /**
+   * Reward mode metadata (cashback % vs pontos/milhas equivalent) so the UI
+   * can show both the R$ benefit and estimated points earned.
+   */
+  rewardSummary: RewardSummary
   totalGrossYield: number
   /** Total IOF withheld on withdrawals + final redemption (0 when ≥ 30 days). */
   totalIofPaid: number
