@@ -95,6 +95,20 @@ export interface CashbackInput {
   applyCashbackOnCash?: boolean
 }
 
+/**
+ * Optional card installment prepayment simulation
+ * (Nubank / Inter / Itaú “antecipar parcelas” discount).
+ */
+export interface PrepaymentInput {
+  /** When false/omitted, prepayment is skipped (2-way cash vs installments). */
+  enabled: boolean
+  /**
+   * Bank’s annual prepayment discount rate (% a.a.).
+   * Default `10` when enabled without an explicit rate.
+   */
+  annualDiscountPercent: number
+}
+
 export interface CalculationOptions {
   /**
    * Days until the first installment invoice is due (billing cycle).
@@ -109,6 +123,8 @@ export interface CalculationInput {
   purchase: PurchaseInput
   investment: InvestmentInput
   cashback?: CashbackInput
+  /** Optional “Parcelar + Antecipar” comparison mode. */
+  prepayment?: PrepaymentInput
   options?: CalculationOptions
 }
 
@@ -168,13 +184,37 @@ export interface MonthBreakdown {
   irRate: number
 }
 
-export type Verdict = 'installments' | 'cash' | 'tie'
+/**
+ * Winning strategy at the shared horizon.
+ * `'prepayment'` only appears when `prepayment.enabled` is true.
+ */
+export type Verdict = 'installments' | 'cash' | 'prepayment' | 'tie'
+
+/** Summary of the Parcelar + Antecipar path (present when prepayment is enabled). */
+export interface PrepaymentSummary {
+  prepaidAmount: number
+  prepaymentDiscountAmount: number
+  prepaymentDiscountPercent: number
+  cashbackEarned: number
+  grossYield: number
+  iofPaid: number
+  irPaid: number
+  netYield: number
+  outOfPocketDeficit: number
+  finalNetBalance: number
+  effectiveCost: number
+  /** Positive → prepayment cheaper than cash. */
+  advantageVsCash: number
+  /** Positive → prepayment cheaper than normal installments. */
+  advantageVsInstallments: number
+}
 
 export interface CalculationResult {
   verdict: Verdict
   /**
    * Net R$ advantage of installments vs cash at the shared horizon.
-   * Positive → installments win; negative → cash wins.
+   * Positive → installments beat cash; negative → cash beats installments.
+   * Unchanged when prepayment is enabled (use `prepaymentSummary` for 3-way).
    */
   advantageAmount: number
   /** Present value (day 0) of `advantageAmount` discounted at the investment rate. */
@@ -204,6 +244,12 @@ export interface CalculationResult {
 
   effectiveCostCash: number
   effectiveCostInstallments: number
+
+  /**
+   * Present when `prepayment.enabled` is true — apples-to-apples Parcelar +
+   * Antecipar path at the same Month N horizon.
+   */
+  prepaymentSummary?: PrepaymentSummary
 
   /**
    * Minimum upfront cash discount % for paying cash to beat installments

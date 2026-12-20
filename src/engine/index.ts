@@ -5,6 +5,11 @@ export {
 } from './breakeven'
 export { normalizePurchase } from './normalize'
 export {
+  computePrepaidAmount,
+  DEFAULT_PREPAYMENT_ANNUAL_DISCOUNT_PERCENT,
+  simulatePrepaymentPath,
+} from './prepayment'
+export {
   annualPercentToMonthlyRate,
   impliedMonthlyInterestPercent,
   impliedMonthlyRate,
@@ -53,6 +58,8 @@ export type {
   InvestmentPreset,
   MonthBreakdown,
   NormalizedPurchase,
+  PrepaymentInput,
+  PrepaymentSummary,
   PurchaseInput,
   PurchaseInputCashPlusInstallment,
   PurchaseInputCashPlusInterest,
