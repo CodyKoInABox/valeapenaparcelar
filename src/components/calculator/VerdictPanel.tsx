@@ -7,6 +7,10 @@ import {
 import type { CalculationResult } from '../../engine'
 import type { CalculatorFormState } from '../../lib/calculatorDefaults'
 import {
+  formatRewardCell,
+  rewardReceivedLabel,
+} from '../../lib/rewardLabels'
+import {
   toneClasses,
   verdictExplanation,
   verdictHeroLabel,
@@ -308,11 +312,25 @@ export function ComparisonSummary({ result }: { result: CalculationResult }) {
           />
           <MetricRow
             threeWay={threeWay}
-            label="Cashback recebido"
-            cash={formatCurrency(result.totalCashbackCash)}
-            installments={formatCurrency(result.totalCashbackInstallments)}
+            label={rewardReceivedLabel(result.rewardSummary)}
+            cash={formatRewardCell(
+              result.totalCashbackCash,
+              result.rewardSummary.cashPoints,
+              result.rewardSummary,
+            )}
+            installments={formatRewardCell(
+              result.totalCashbackInstallments,
+              result.rewardSummary.installmentsPoints,
+              result.rewardSummary,
+            )}
             prepayment={
-              summary ? formatCurrency(summary.cashbackEarned) : undefined
+              summary
+                ? formatRewardCell(
+                    summary.cashbackEarned,
+                    result.rewardSummary.prepaymentPoints,
+                    result.rewardSummary,
+                  )
+                : undefined
             }
           />
           <MetricRow
@@ -335,7 +353,7 @@ export function ComparisonSummary({ result }: { result: CalculationResult }) {
 export function BreakEvenCallout({ result }: { result: CalculationResult }) {
   const rateText =
     result.breakEvenAnnualRatePercent === null
-      ? 'Parcelar já vence mesmo com rendimento de 0% a.a. (ex.: cashback ou preço parcelado menor).'
+      ? 'Parcelar já vence mesmo com rendimento de 0% a.a. (ex.: cashback/pontos ou preço parcelado menor).'
       : `Para o parcelado empatar/vencer, o investimento precisa render pelo menos ${formatPercent(result.breakEvenAnnualRatePercent, 2)} a.a. brutos.`
 
   return (

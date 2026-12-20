@@ -6,6 +6,10 @@ import {
   type MonthBreakdown,
 } from '../engine'
 import { copyText } from '../lib/clipboard'
+import {
+  formatScheduleRewardCell,
+  rewardMetricLabel,
+} from '../lib/rewardLabels'
 import { buildScheduleCsv } from '../lib/scheduleCsv'
 
 type MonthlyScheduleTableProps = {
@@ -64,8 +68,11 @@ export function MonthlyScheduleTable({
   const hasAnyDeficit = schedule.some((row) => row.outOfPocketDeficit > 0)
   const hasAnyIof = schedule.some((row) => row.iofPaid > 0)
 
+  const rewardLabel = rewardMetricLabel(result.rewardSummary)
+  const pointsMode = result.rewardSummary.mode === 'points'
+
   async function handleCopyCsv() {
-    const csv = buildScheduleCsv(schedule)
+    const csv = buildScheduleCsv(schedule, result.rewardSummary)
     const ok = await copyText(csv)
     setCopyFeedback(ok ? 'copied' : 'error')
     window.setTimeout(() => setCopyFeedback('idle'), 2000)
@@ -145,8 +152,12 @@ export function MonthlyScheduleTable({
               <th scope="col" className="border-b border-border px-3 py-2.5 text-right">
                 Parcela
               </th>
-              <th scope="col" className="border-b border-border px-3 py-2.5 text-right">
-                Cashback
+              <th
+                scope="col"
+                className="border-b border-border px-3 py-2.5 text-right"
+                data-testid="schedule-reward-header"
+              >
+                {rewardLabel}
               </th>
               <th scope="col" className="border-b border-border px-3 py-2.5 text-right">
                 Resgate líq.
@@ -219,7 +230,12 @@ export function MonthlyScheduleTable({
                     {formatCurrency(row.installmentDue)}
                   </td>
                   <td className="border-b border-border/70 px-3 py-2 text-right text-ink tabular-nums">
-                    {formatCurrency(row.cashback)}
+                    {formatScheduleRewardCell(
+                      row.cashback,
+                      result.rewardSummary.pointsPerBrl,
+                      row.installmentDue,
+                      result.rewardSummary.mode,
+                    )}
                   </td>
                   <td className="border-b border-border/70 px-3 py-2 text-right text-ink tabular-nums">
                     {formatCurrency(row.netWithdrawal)}
@@ -265,7 +281,14 @@ export function MonthlyScheduleTable({
                 {formatCurrency(totals.installmentDue)}
               </td>
               <td className="border-t border-border px-3 py-2.5 text-right tabular-nums">
-                {formatCurrency(totals.cashback)}
+                {pointsMode
+                  ? formatScheduleRewardCell(
+                      totals.cashback,
+                      result.rewardSummary.pointsPerBrl,
+                      totals.installmentDue,
+                      result.rewardSummary.mode,
+                    )
+                  : formatCurrency(totals.cashback)}
               </td>
               <td className="border-t border-border px-3 py-2.5 text-right tabular-nums">
                 {formatCurrency(totals.netWithdrawal)}

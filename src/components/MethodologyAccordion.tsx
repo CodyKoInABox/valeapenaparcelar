@@ -195,6 +195,43 @@ export function MethodologyAccordion({
 
         <details
           className="group rounded-xl border border-border/80 bg-canvas/40 open:bg-canvas/70"
+          data-testid="method-points"
+        >
+          <summary className="cursor-pointer list-none px-3 py-3 text-sm font-medium text-ink marker:content-none [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center justify-between gap-3">
+              Pontos e milhas
+              <span
+                aria-hidden
+                className="text-muted transition group-open:rotate-180"
+              >
+                ▾
+              </span>
+            </span>
+          </summary>
+          <div className="border-t border-border/70 px-3 pt-3 pb-3 text-sm leading-relaxed text-muted">
+            <p className="mt-0 mb-2">
+              No modo pontos/milhas, convertemos a pontuação em um{' '}
+              <strong className="font-medium text-ink">
+                cashback equivalente
+              </strong>
+              . Com base em pts/US$ (dividido pela cotação do dólar) ou pts/R$,
+              multiplicamos pelo valor do milheiro:{' '}
+              <code className="text-ink">
+                pts por R$ × (milheiro ÷ 1.000) × 100
+              </code>
+              .
+            </p>
+            <p className="m-0">
+              Exemplo: 2,2 pts/US$ com dólar a R$ 5,50 e milheiro de R$ 25
+              equivalem a 1,00% de cashback. Esse percentual alimenta as mesmas
+              regras de timing das parcelas, do à vista (se marcado) e da
+              antecipação.
+            </p>
+          </div>
+        </details>
+
+        <details
+          className="group rounded-xl border border-border/80 bg-canvas/40 open:bg-canvas/70"
           data-testid="method-prepayment"
         >
           <summary className="cursor-pointer list-none px-3 py-3 text-sm font-medium text-ink marker:content-none [&::-webkit-details-marker]:hidden">

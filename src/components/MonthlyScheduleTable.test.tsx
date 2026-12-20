@@ -69,7 +69,7 @@ describe('MonthlyScheduleTable', () => {
 
     expect(clipboard.copyText).toHaveBeenCalledTimes(1)
     expect(clipboard.copyText).toHaveBeenCalledWith(
-      buildScheduleCsv(result.monthlySchedule),
+      buildScheduleCsv(result.monthlySchedule, result.rewardSummary),
     )
     expect(await screen.findByText('Copiado!')).toBeInTheDocument()
   })

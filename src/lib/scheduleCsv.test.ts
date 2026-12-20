@@ -44,4 +44,22 @@ describe('buildScheduleCsv', () => {
     // Month 1 row should carry a positive IOF paid column (after rendimento bruto)
     expect(month1).toMatch(/;50,00;[1-9]/)
   })
+
+  it('renomeia a coluna e inclui pontos estimados no modo pontos/milhas', () => {
+    const state = {
+      ...createDefaultFormState(),
+      cardRewardMode: 'points' as const,
+      installments: 2,
+    }
+    const result = calculate({
+      purchase: formToPurchase(state),
+      investment: formToInvestment(state),
+      cashback: formToCashback(state),
+      options: formToOptions(state),
+    })
+    const csv = buildScheduleCsv(result.monthlySchedule, result.rewardSummary)
+    expect(csv).toContain('Pontos/milhas (R$)')
+    expect(csv).toContain('Pontos estimados')
+    expect(csv).not.toMatch(/^Mês;.*Cashback;/m)
+  })
 })
