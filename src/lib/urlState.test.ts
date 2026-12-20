@@ -187,6 +187,82 @@ describe('urlState encode/decode', () => {
     expect(sanitized?.prepaymentAnnualDiscountPercent).toBe(12)
   })
 
+  it('omits pontos/milhas params in default cashback mode', () => {
+    const encoded = encodeFormState(createDefaultFormState())
+    expect(encoded.get('rw')).toBeNull()
+    expect(encoded.get('pu')).toBeNull()
+    expect(encoded.get('pr')).toBeNull()
+    expect(encoded.get('usd')).toBeNull()
+    expect(encoded.get('mil')).toBeNull()
+  })
+
+  it('round-trips pontos/milhas with default rates as rw=pts only', () => {
+    const state = {
+      ...createDefaultFormState(),
+      cardRewardMode: 'points' as const,
+    }
+    const encoded = encodeFormState(state)
+    expect(encoded.get('rw')).toBe('pts')
+    expect(encoded.get('pu')).toBeNull()
+    expect(encoded.get('pr')).toBeNull()
+    expect(encoded.get('usd')).toBeNull()
+    expect(encoded.get('mil')).toBeNull()
+
+    const decoded = decodeFormState(encoded)
+    expect(decoded.cardRewardMode).toBe('points')
+    expect(decoded.pointsUnit).toBe('per-usd')
+    expect(decoded.pointsRate).toBe(2.2)
+    expect(decoded.usdToBrl).toBe(5.5)
+    expect(decoded.valuePerThousandPoints).toBe(25)
+  })
+
+  it('round-trips custom pontos/milhas query params', () => {
+    const state = {
+      ...createDefaultFormState(),
+      cardRewardMode: 'points' as const,
+      pointsUnit: 'per-brl' as const,
+      pointsRate: 1,
+      usdToBrl: 5.2,
+      valuePerThousandPoints: 30,
+    }
+    const encoded = encodeFormState(state)
+    expect(encoded.get('rw')).toBe('pts')
+    expect(encoded.get('pu')).toBe('brl')
+    expect(encoded.get('pr')).toBe('1')
+    expect(encoded.get('usd')).toBe('5.2')
+    expect(encoded.get('mil')).toBe('30')
+
+    const decoded = decodeFormState(encoded)
+    expect(decoded.cardRewardMode).toBe('points')
+    expect(decoded.pointsUnit).toBe('per-brl')
+    expect(decoded.pointsRate).toBe(1)
+    expect(decoded.usdToBrl).toBe(5.2)
+    expect(decoded.valuePerThousandPoints).toBe(30)
+
+    const fromQuery = decodeFormState('rw=pts&pu=usd&pr=2.2&usd=5.5&mil=25')
+    expect(fromQuery.cardRewardMode).toBe('points')
+    expect(fromQuery.pointsUnit).toBe('per-usd')
+    expect(fromQuery.pointsRate).toBeCloseTo(2.2)
+    expect(fromQuery.usdToBrl).toBeCloseTo(5.5)
+    expect(fromQuery.valuePerThousandPoints).toBe(25)
+  })
+
+  it('persists pontos/milhas through localStorage sanitize', () => {
+    const sanitized = sanitizeFormState({
+      ...createDefaultFormState(),
+      cardRewardMode: 'points',
+      pointsUnit: 'per-brl',
+      pointsRate: 1.5,
+      usdToBrl: 4.9,
+      valuePerThousandPoints: 20,
+    })
+    expect(sanitized?.cardRewardMode).toBe('points')
+    expect(sanitized?.pointsUnit).toBe('per-brl')
+    expect(sanitized?.pointsRate).toBe(1.5)
+    expect(sanitized?.usdToBrl).toBe(4.9)
+    expect(sanitized?.valuePerThousandPoints).toBe(20)
+  })
+
   it('keeps example-style params readable when encoding a typical share', () => {
     const state = {
       ...createDefaultFormState(),
