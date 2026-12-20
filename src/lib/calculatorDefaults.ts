@@ -1,11 +1,13 @@
 import {
   DEFAULT_CDI_ANNUAL_PERCENT,
+  DEFAULT_PREPAYMENT_ANNUAL_DISCOUNT_PERCENT,
   getInvestmentPreset,
 } from '../engine'
 import type {
   CashbackInput,
   CalculationOptions,
   InvestmentInput,
+  PrepaymentInput,
   PurchaseInput,
   PurchaseInputMode,
   TaxRegime,
@@ -37,11 +39,16 @@ export type CalculatorFormState = {
   applyIof: boolean
   /** When true, rate comes from CDI multiplier; otherwise from annualRatePercent. */
   useCdiLink: boolean
+  /** Simulate card installment prepayment (Nubank / Inter / Itaú). */
+  prepaymentEnabled: boolean
+  /** Bank annual prepayment discount (% a.a.). Default 10. */
+  prepaymentAnnualDiscountPercent: number
 }
 
 export const INSTALLMENT_CHIPS = [2, 3, 6, 10, 12, 18, 24] as const
 export const CASHBACK_CHIPS = [0, 0.5, 1, 1.5, 2] as const
 export const FIRST_INSTALLMENT_DAY_CHIPS = [15, 30, 40] as const
+export const PREPAYMENT_DISCOUNT_CHIPS = [5, 8, 10, 12] as const
 
 export const MODE_OPTIONS: ReadonlyArray<{
   id: PurchaseInputMode
@@ -120,6 +127,8 @@ export function createDefaultFormState(): CalculatorFormState {
     fixedIrPercent: 15,
     applyIof: true,
     useCdiLink: true,
+    prepaymentEnabled: false,
+    prepaymentAnnualDiscountPercent: DEFAULT_PREPAYMENT_ANNUAL_DISCOUNT_PERCENT,
   }
 }
 
@@ -256,6 +265,13 @@ export function formToCashback(state: CalculatorFormState): CashbackInput {
   return {
     cashbackPercent: state.cashbackPercent,
     applyCashbackOnCash: state.applyCashbackOnCash,
+  }
+}
+
+export function formToPrepayment(state: CalculatorFormState): PrepaymentInput {
+  return {
+    enabled: state.prepaymentEnabled,
+    annualDiscountPercent: state.prepaymentAnnualDiscountPercent,
   }
 }
 

@@ -10,6 +10,7 @@ import {
   formToCashback,
   formToInvestment,
   formToOptions,
+  formToPrepayment,
   formToPurchase,
   INSTALLMENT_CHIPS,
   type CalculatorFormState,
@@ -32,6 +33,7 @@ type SensitivityRow = {
 function verdictShort(verdict: Verdict): string {
   if (verdict === 'installments') return 'Parcelar'
   if (verdict === 'cash') return 'À vista'
+  if (verdict === 'prepayment') return 'Antecipar'
   return 'Empate'
 }
 
@@ -54,6 +56,7 @@ export function InstallmentSensitivity({
           purchase: formToPurchase(nextState),
           investment: formToInvestment(nextState),
           cashback: formToCashback(nextState),
+          prepayment: formToPrepayment(nextState),
           options: formToOptions(nextState),
         })
         return { installments, result }
@@ -101,7 +104,18 @@ export function InstallmentSensitivity({
           const advantage =
             row.result.verdict === 'tie'
               ? formatSignedCurrency(row.result.advantageAmount)
-              : formatCurrency(Math.abs(row.result.advantageAmount))
+              : row.result.verdict === 'prepayment' &&
+                  row.result.prepaymentSummary
+                ? formatCurrency(
+                    Math.max(
+                      0,
+                      Math.min(
+                        row.result.prepaymentSummary.advantageVsCash,
+                        row.result.prepaymentSummary.advantageVsInstallments,
+                      ),
+                    ),
+                  )
+                : formatCurrency(Math.abs(row.result.advantageAmount))
 
           return (
             <button

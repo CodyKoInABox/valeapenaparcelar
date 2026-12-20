@@ -190,4 +190,89 @@ describe('Calculator', () => {
       'true',
     )
   })
+
+  it('toggle de antecipação revela 3 colunas e esconde ao desligar', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    const comparisons = screen.getAllByTestId('comparison-summary')
+    expect(comparisons[0]).toHaveAttribute('data-columns', '2')
+    expect(
+      screen.queryByTestId('prepayment-settings'),
+    ).not.toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: /simular antecipação de parcelas/i,
+      }),
+    )
+
+    expect(screen.getByTestId('prepayment-settings')).toBeInTheDocument()
+    expect(screen.getByTestId('prepayment-hint')).toHaveTextContent(
+      /total antecipado/i,
+    )
+    expect(
+      screen.getByRole('textbox', {
+        name: /desconto anual da antecipação/i,
+      }),
+    ).toBeInTheDocument()
+
+    const threeWay = screen.getAllByTestId('comparison-summary')
+    expect(threeWay[0]).toHaveAttribute('data-columns', '3')
+    expect(threeWay[0]!.textContent).toMatch(/Parcelar \+ Antecipar/i)
+
+    await user.click(screen.getByRole('button', { name: '8%' }))
+    expect(
+      screen.getByRole('textbox', {
+        name: /desconto anual da antecipação/i,
+      }),
+    ).toHaveValue('8,00')
+
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: /simular antecipação de parcelas/i,
+      }),
+    )
+    expect(
+      screen.queryByTestId('prepayment-settings'),
+    ).not.toBeInTheDocument()
+    expect(screen.getAllByTestId('comparison-summary')[0]).toHaveAttribute(
+      'data-columns',
+      '2',
+    )
+  })
+
+  it('com poupança + 10% a.a. o veredito destaca parcelar e antecipar', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    // Equal cash/installment prices so the bank discount can win vs poupança.
+    await user.click(
+      screen.getByRole('tab', { name: /à vista vs\. total/i }),
+    )
+    const cashField = screen.getByRole('textbox', { name: /^preço à vista$/i })
+    const totalField = screen.getByRole('textbox', {
+      name: /^total parcelado$/i,
+    })
+    await user.clear(cashField)
+    await user.type(cashField, '1200')
+    await user.clear(totalField)
+    await user.type(totalField, '1200')
+
+    await user.click(screen.getByRole('option', { name: /poupança/i }))
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: /simular antecipação de parcelas/i,
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: '10%' }))
+
+    const heroes = screen.getAllByTestId('verdict-hero')
+    expect(heroes[0]).toHaveAttribute('data-verdict', 'prepayment')
+    expect(heroes[0]!.textContent).toMatch(/PARCELAR E ANTECIPAR/i)
+    expect(screen.getAllByTestId('prepayment-badge').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('prepayment-vs-both').length).toBeGreaterThan(
+      0,
+    )
+  })
 })

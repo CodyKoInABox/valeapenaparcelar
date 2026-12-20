@@ -73,9 +73,14 @@ function buildMetrics(result: CalculationResult): MetricRow[] {
     {
       key: 'netAdvantage',
       label: 'Vantagem líquida',
-      cash: result.verdict === 'cash' ? Math.abs(result.advantageAmount) : 0,
+      cash:
+        result.verdict === 'cash' ? Math.abs(result.advantageAmount) : 0,
       installments:
-        result.verdict === 'installments' ? result.advantageAmount : 0,
+        result.verdict === 'installments'
+          ? result.advantageAmount
+          : result.verdict === 'prepayment' && result.prepaymentSummary
+            ? Math.max(0, result.prepaymentSummary.advantageVsInstallments)
+            : 0,
     },
   )
 

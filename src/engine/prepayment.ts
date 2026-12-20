@@ -123,13 +123,12 @@ export function simulatePrepaymentPath(
       const earningsFraction = balance > 0 ? earnings / balance : 0
       const netFactor = 1 - earningsFraction * yieldTaxRate
 
-      let grossWithdrawal = 0
-      let iofPaid = 0
-      let irPaid = 0
-      let netWithdrawal = 0
+      let iofPaid: number
+      let irPaid: number
+      let netWithdrawal: number
 
       if (netFactor <= 1e-15) {
-        grossWithdrawal = balance
+        const grossWithdrawal = balance
         ;({ iofPaid, irPaid } = taxesOnYieldPortion(earnings, iofRate, irRate))
         netWithdrawal = grossWithdrawal - iofPaid - irPaid
         outOfPocketDeficit = Math.max(0, netNeeded - netWithdrawal)
@@ -138,7 +137,7 @@ export function simulatePrepaymentPath(
       } else {
         const idealGross = netNeeded / netFactor
         if (idealGross <= balance + 1e-9) {
-          grossWithdrawal = Math.min(idealGross, balance)
+          const grossWithdrawal = Math.min(idealGross, balance)
           const earnPortion = grossWithdrawal * earningsFraction
           const prinPortion = grossWithdrawal - earnPortion
           ;({ iofPaid, irPaid } = taxesOnYieldPortion(
@@ -154,7 +153,7 @@ export function simulatePrepaymentPath(
             outOfPocketDeficit = short
           }
         } else {
-          grossWithdrawal = balance
+          const grossWithdrawal = balance
           ;({ iofPaid, irPaid } = taxesOnYieldPortion(
             earnings,
             iofRate,

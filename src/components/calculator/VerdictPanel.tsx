@@ -9,7 +9,7 @@ import type { CalculatorFormState } from '../../lib/calculatorDefaults'
 import {
   toneClasses,
   verdictExplanation,
-  verdictLabel,
+  verdictHeroLabel,
   verdictTone,
 } from '../../lib/verdictCopy'
 import { ShareSimulationButton } from './ShareSimulationButton'
@@ -25,18 +25,46 @@ function MetricRow({
   label,
   cash,
   installments,
+  prepayment,
+  threeWay,
 }: {
   label: string
   cash: string
   installments: string
+  prepayment?: string
+  threeWay: boolean
 }) {
+  const gridClass = threeWay
+    ? 'grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]'
+    : 'grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]'
+
   return (
-    <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 border-b border-border/70 py-2 text-sm last:border-b-0">
+    <div
+      className={`grid ${gridClass} gap-2 border-b border-border/70 py-2 text-sm last:border-b-0`}
+    >
       <span className="text-muted">{label}</span>
       <span className="text-right text-ink tabular-nums">{cash}</span>
       <span className="text-right text-ink tabular-nums">{installments}</span>
+      {threeWay ? (
+        <span className="text-right text-ink tabular-nums">
+          {prepayment ?? '—'}
+        </span>
+      ) : null}
     </div>
   )
+}
+
+function heroAdvantageAmount(result: CalculationResult): number {
+  if (result.verdict === 'prepayment' && result.prepaymentSummary) {
+    // Margin over the second-best strategy (smaller of the two advantages).
+    return Math.min(
+      result.prepaymentSummary.advantageVsCash,
+      result.prepaymentSummary.advantageVsInstallments,
+    )
+  }
+  if (result.verdict === 'cash') return Math.abs(result.advantageAmount)
+  if (result.verdict === 'installments') return result.advantageAmount
+  return result.advantageAmount
 }
 
 export function VerdictHero({
@@ -51,18 +79,16 @@ export function VerdictHero({
   const headingId = useId()
   const tone = verdictTone(result.verdict)
   const classes = toneClasses(tone)
-  const label = verdictLabel(result.verdict)
-  const advantage =
-    result.verdict === 'cash'
-      ? Math.abs(result.advantageAmount)
-      : result.verdict === 'installments'
-        ? result.advantageAmount
-        : result.advantageAmount
+  const label = verdictHeroLabel(result.verdict)
+  const advantage = heroAdvantageAmount(result)
+  const summary = result.prepaymentSummary
 
   const liveSummary =
     result.verdict === 'tie'
       ? `Veredito: empate. Diferença de ${formatSignedCurrency(result.advantageAmount)}.`
-      : `Veredito: ${label}. Vantagem líquida de ${formatCurrency(Math.abs(advantage))}.`
+      : result.verdict === 'prepayment' && summary
+        ? `Veredito: parcelar e antecipar. Vantagem de ${formatCurrency(Math.max(0, summary.advantageVsCash))} vs à vista e ${formatCurrency(Math.max(0, summary.advantageVsInstallments))} vs parcelar.`
+        : `Veredito: ${label}. Vantagem líquida de ${formatCurrency(Math.abs(advantage))}.`
 
   return (
     <div
@@ -73,9 +99,19 @@ export function VerdictHero({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="m-0 text-xs font-semibold tracking-wide text-muted uppercase">
-            Veredito
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="m-0 text-xs font-semibold tracking-wide text-muted uppercase">
+              Veredito
+            </p>
+            {result.verdict === 'prepayment' ? (
+              <span
+                className="rounded-md bg-prepay px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white uppercase"
+                data-testid="prepayment-badge"
+              >
+                Antecipar
+              </span>
+            ) : null}
+          </div>
           <p
             id={headingId}
             className={`mt-1 mb-0 font-display font-semibold tracking-tight ${classes.text} ${compact ? 'text-xl' : 'text-2xl sm:text-3xl'}`}
@@ -109,30 +145,52 @@ export function VerdictHero({
           <span className="ml-2 text-sm font-medium text-muted">de diferença</span>
         )}
       </p>
+      {result.verdict === 'prepayment' && summary && !compact ? (
+        <dl
+          className="mt-3 grid grid-cols-2 gap-3 text-sm"
+          data-testid="prepayment-vs-both"
+        >
+          <div>
+            <dt className="text-muted">vs. À vista</dt>
+            <dd className="m-0 font-medium text-prepay tabular-nums">
+              {formatCurrency(Math.max(0, summary.advantageVsCash))}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted">vs. Parcelar</dt>
+            <dd className="m-0 font-medium text-prepay tabular-nums">
+              {formatCurrency(Math.max(0, summary.advantageVsInstallments))}
+            </dd>
+          </div>
+        </dl>
+      ) : null}
       {!compact ? (
         <>
-          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-            <div>
-              <dt className="text-muted">VPL (hoje)</dt>
-              <dd className="m-0 font-medium text-ink tabular-nums">
-                {formatSignedCurrency(result.advantagePresentValue)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted">% do preço à vista</dt>
-              <dd className="m-0 font-medium text-ink tabular-nums">
-                {formatPercent(result.advantagePercentOfCash, 2)}
-              </dd>
-            </div>
-          </dl>
+          {result.verdict !== 'prepayment' ? (
+            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="text-muted">VPL (hoje)</dt>
+                <dd className="m-0 font-medium text-ink tabular-nums">
+                  {formatSignedCurrency(result.advantagePresentValue)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">% do preço à vista</dt>
+                <dd className="m-0 font-medium text-ink tabular-nums">
+                  {formatPercent(result.advantagePercentOfCash, 2)}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
           <p className="mt-3 mb-0 text-sm leading-relaxed text-ink/90">
             {verdictExplanation(result)}
           </p>
         </>
       ) : (
         <p className="mt-1 mb-0 text-xs text-muted tabular-nums">
-          VPL {formatSignedCurrency(result.advantagePresentValue)} ·{' '}
-          {formatPercent(result.advantagePercentOfCash, 1)} do à vista
+          {result.verdict === 'prepayment' && summary
+            ? `vs à vista ${formatCurrency(Math.max(0, summary.advantageVsCash))} · vs parcelar ${formatCurrency(Math.max(0, summary.advantageVsInstallments))}`
+            : `VPL ${formatSignedCurrency(result.advantagePresentValue)} · ${formatPercent(result.advantagePercentOfCash, 1)} do à vista`}
         </p>
       )}
     </div>
@@ -140,17 +198,37 @@ export function VerdictHero({
 }
 
 export function ComparisonSummary({ result }: { result: CalculationResult }) {
+  const threeWay = Boolean(result.prepaymentSummary)
+  const summary = result.prepaymentSummary
   const cashTotalPaid = result.purchase.cashPrice
   const installmentTotalPaid = result.purchase.totalInstallmentPrice
   const cashRemaining = result.cashCashbackFinalNet
   const installmentRemaining =
     result.finalRemainingBalanceNet - result.totalOutOfPocketDeficit
+  const prepaymentRemaining = summary
+    ? summary.finalNetBalance - summary.outOfPocketDeficit
+    : undefined
+
+  const winner = result.verdict
+  const headerGrid = threeWay
+    ? 'grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]'
+    : 'grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]'
+
+  const colHighlight = (strategy: 'cash' | 'installments' | 'prepayment') =>
+    winner === strategy
+      ? strategy === 'prepayment'
+        ? 'rounded-md bg-prepay-soft px-1 font-semibold text-prepay'
+        : strategy === 'cash'
+          ? 'rounded-md bg-warn-soft px-1 font-semibold text-warn'
+          : 'rounded-md bg-good-soft px-1 font-semibold text-good'
+      : ''
 
   return (
     <section
       aria-labelledby="comparison-heading"
       className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5"
       data-testid="comparison-summary"
+      data-columns={threeWay ? '3' : '2'}
     >
       <h3
         id="comparison-heading"
@@ -158,56 +236,97 @@ export function ComparisonSummary({ result }: { result: CalculationResult }) {
       >
         Comparativo lado a lado
       </h3>
-      <div className="mt-3">
-        <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 border-b border-border pb-2 text-xs font-semibold tracking-wide text-muted uppercase">
-          <span>Métrica</span>
-          <span className="text-right">À Vista</span>
-          <span className="text-right">Parcelar</span>
-        </div>
-        <MetricRow
-          label="Custo líquido efetivo"
-          cash={formatCurrency(result.effectiveCostCash)}
-          installments={formatCurrency(result.effectiveCostInstallments)}
-        />
-        <MetricRow
-          label="Total pago"
-          cash={formatCurrency(cashTotalPaid)}
-          installments={formatCurrency(installmentTotalPaid)}
-        />
-        <MetricRow
-          label="Rendimento bruto"
-          cash="—"
-          installments={formatCurrency(result.totalGrossYield)}
-        />
-        {result.totalIofPaid > 0 ? (
-          <div data-testid="comparison-iof-row">
-            <MetricRow
-              label="IOF pago"
-              cash="—"
-              installments={formatCurrency(result.totalIofPaid)}
-            />
+      <div className="mt-3 overflow-x-auto">
+        <div className="min-w-[18rem]">
+          <div
+            className={`grid ${headerGrid} gap-2 border-b border-border pb-2 text-xs font-semibold tracking-wide text-muted uppercase`}
+          >
+            <span>Métrica</span>
+            <span className={`text-right ${colHighlight('cash')}`}>À Vista</span>
+            <span className={`text-right ${colHighlight('installments')}`}>
+              Parcelar
+            </span>
+            {threeWay ? (
+              <span className={`text-right ${colHighlight('prepayment')}`}>
+                Parcelar + Antecipar
+              </span>
+            ) : null}
           </div>
-        ) : null}
-        <MetricRow
-          label="IR pago"
-          cash="—"
-          installments={formatCurrency(result.totalIrPaid)}
-        />
-        <MetricRow
-          label="Rendimento líquido"
-          cash="—"
-          installments={formatCurrency(result.totalNetYield)}
-        />
-        <MetricRow
-          label="Cashback recebido"
-          cash={formatCurrency(result.totalCashbackCash)}
-          installments={formatCurrency(result.totalCashbackInstallments)}
-        />
-        <MetricRow
-          label="Saldo final / déficit"
-          cash={formatCurrency(cashRemaining)}
-          installments={formatCurrency(installmentRemaining)}
-        />
+          <MetricRow
+            threeWay={threeWay}
+            label="Custo líquido efetivo"
+            cash={formatCurrency(result.effectiveCostCash)}
+            installments={formatCurrency(result.effectiveCostInstallments)}
+            prepayment={
+              summary ? formatCurrency(summary.effectiveCost) : undefined
+            }
+          />
+          <MetricRow
+            threeWay={threeWay}
+            label="Total pago"
+            cash={formatCurrency(cashTotalPaid)}
+            installments={formatCurrency(installmentTotalPaid)}
+            prepayment={
+              summary ? formatCurrency(summary.prepaidAmount) : undefined
+            }
+          />
+          <MetricRow
+            threeWay={threeWay}
+            label="Rendimento bruto"
+            cash="—"
+            installments={formatCurrency(result.totalGrossYield)}
+            prepayment={
+              summary ? formatCurrency(summary.grossYield) : undefined
+            }
+          />
+          {result.totalIofPaid > 0 || (summary && summary.iofPaid > 0) ? (
+            <div data-testid="comparison-iof-row">
+              <MetricRow
+                threeWay={threeWay}
+                label="IOF pago"
+                cash="—"
+                installments={formatCurrency(result.totalIofPaid)}
+                prepayment={
+                  summary ? formatCurrency(summary.iofPaid) : undefined
+                }
+              />
+            </div>
+          ) : null}
+          <MetricRow
+            threeWay={threeWay}
+            label="IR pago"
+            cash="—"
+            installments={formatCurrency(result.totalIrPaid)}
+            prepayment={summary ? formatCurrency(summary.irPaid) : undefined}
+          />
+          <MetricRow
+            threeWay={threeWay}
+            label="Rendimento líquido"
+            cash="—"
+            installments={formatCurrency(result.totalNetYield)}
+            prepayment={summary ? formatCurrency(summary.netYield) : undefined}
+          />
+          <MetricRow
+            threeWay={threeWay}
+            label="Cashback recebido"
+            cash={formatCurrency(result.totalCashbackCash)}
+            installments={formatCurrency(result.totalCashbackInstallments)}
+            prepayment={
+              summary ? formatCurrency(summary.cashbackEarned) : undefined
+            }
+          />
+          <MetricRow
+            threeWay={threeWay}
+            label="Saldo final / déficit"
+            cash={formatCurrency(cashRemaining)}
+            installments={formatCurrency(installmentRemaining)}
+            prepayment={
+              prepaymentRemaining !== undefined
+                ? formatCurrency(prepaymentRemaining)
+                : undefined
+            }
+          />
+        </div>
       </div>
     </section>
   )

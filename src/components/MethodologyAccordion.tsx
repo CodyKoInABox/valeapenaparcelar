@@ -195,6 +195,52 @@ export function MethodologyAccordion({
 
         <details
           className="group rounded-xl border border-border/80 bg-canvas/40 open:bg-canvas/70"
+          data-testid="method-prepayment"
+        >
+          <summary className="cursor-pointer list-none px-3 py-3 text-sm font-medium text-ink marker:content-none [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center justify-between gap-3">
+              Antecipação de parcelas no cartão
+              <span
+                aria-hidden
+                className="text-muted transition group-open:rotate-180"
+              >
+                ▾
+              </span>
+            </span>
+          </summary>
+          <div className="border-t border-border/70 px-3 pt-3 pb-3 text-sm leading-relaxed text-muted">
+            <p className="mt-0 mb-2">
+              Bancos como Nubank, Inter e Itaú oferecem desconto ao{' '}
+              <strong className="font-medium text-ink">
+                antecipar parcelas
+              </strong>{' '}
+              na 1ª fatura. Usamos a fórmula composta padrão:{' '}
+              <code className="text-ink">
+                d<sub>m</sub> = (1 + taxa a.a.)
+                <sup>1/12</sup> − 1
+              </code>
+              , e cada parcela <em>m</em> é trazida a valor presente por{' '}
+              <code className="text-ink">
+                (1 + d<sub>m</sub>)
+                <sup>m−1</sup>
+              </code>
+              .
+            </p>
+            <p className="m-0">
+              A comparação é no{' '}
+              <strong className="font-medium text-ink">
+                mesmo horizonte (mês N)
+              </strong>
+              : você investe o preço à vista no dia 0, na 1ª fatura paga o total
+              antecipado (com cashback e IOF/IR no resgate, se couber) e o que
+              sobrar rende até o mês N — lado a lado com à vista e com parcelar
+              normal.
+            </p>
+          </div>
+        </details>
+
+        <details
+          className="group rounded-xl border border-border/80 bg-canvas/40 open:bg-canvas/70"
           data-testid="method-vpl"
         >
           <summary className="cursor-pointer list-none px-3 py-3 text-sm font-medium text-ink marker:content-none [&::-webkit-details-marker]:hidden">

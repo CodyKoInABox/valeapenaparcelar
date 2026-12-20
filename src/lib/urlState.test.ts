@@ -144,6 +144,49 @@ describe('urlState encode/decode', () => {
     expect(sanitized?.applyIof).toBe(false)
   })
 
+  it('round-trips prepayment: ant=1&antr omitted at default 10%', () => {
+    const state = {
+      ...createDefaultFormState(),
+      prepaymentEnabled: true,
+      prepaymentAnnualDiscountPercent: 10,
+    }
+    const encoded = encodeFormState(state)
+    expect(encoded.get('ant')).toBe('1')
+    expect(encoded.get('antr')).toBeNull()
+
+    const decoded = decodeFormState(encoded)
+    expect(decoded.prepaymentEnabled).toBe(true)
+    expect(decoded.prepaymentAnnualDiscountPercent).toBe(10)
+
+    // Disabled / omitted → stays off
+    expect(decodeFormState('cb=1').prepaymentEnabled).toBe(false)
+  })
+
+  it('round-trips prepayment with custom annual discount', () => {
+    const state = {
+      ...createDefaultFormState(),
+      prepaymentEnabled: true,
+      prepaymentAnnualDiscountPercent: 8,
+    }
+    const encoded = encodeFormState(state)
+    expect(encoded.get('ant')).toBe('1')
+    expect(encoded.get('antr')).toBe('8')
+
+    const decoded = decodeFormState(encoded)
+    expect(decoded.prepaymentEnabled).toBe(true)
+    expect(decoded.prepaymentAnnualDiscountPercent).toBe(8)
+  })
+
+  it('persists prepayment through localStorage sanitize', () => {
+    const sanitized = sanitizeFormState({
+      ...createDefaultFormState(),
+      prepaymentEnabled: true,
+      prepaymentAnnualDiscountPercent: 12,
+    })
+    expect(sanitized?.prepaymentEnabled).toBe(true)
+    expect(sanitized?.prepaymentAnnualDiscountPercent).toBe(12)
+  })
+
   it('keeps example-style params readable when encoding a typical share', () => {
     const state = {
       ...createDefaultFormState(),
