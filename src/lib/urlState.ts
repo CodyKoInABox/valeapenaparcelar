@@ -314,6 +314,18 @@ export function hasSimulationQuery(
   return Object.values(KEY).some((key) => search.has(key))
 }
 
+/**
+ * True when the shared URL explicitly sets the CDI reference (`cdi`) or a
+ * custom annual rate (`rate`). BCB auto-apply must not overwrite these.
+ */
+export function hasExplicitRateQuery(
+  params: URLSearchParams | string,
+): boolean {
+  const search =
+    typeof params === 'string' ? new URLSearchParams(params) : params
+  return search.has(KEY.cdiAnnual) || search.has(KEY.annualRate)
+}
+
 function num(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }

@@ -11,6 +11,9 @@ import {
   formToInvestment,
   type CalculatorFormState,
 } from '../../lib/calculatorDefaults'
+import type { BcbRates } from '../../lib/bcbRates'
+import type { BcbRatesUiStatus } from '../../hooks/useBcbRates'
+import { BcbRatesStatus } from './BcbRatesStatus'
 import { NumericField } from './ui/NumericField'
 import { SectionCard } from './ui/SectionCard'
 
@@ -18,12 +21,25 @@ type InvestmentSectionProps = {
   state: CalculatorFormState
   onChange: (patch: Partial<CalculatorFormState>) => void
   onReplace: (next: CalculatorFormState) => void
+  bcbRates?: BcbRates | null
+  bcbStatus?: BcbRatesUiStatus
+  onRefreshBcbRates?: () => void
+  bcbApplyLabel?: string | null
+  onApplyBcbRates?: () => void
+  /** Called when the user manually edits the CDI / annual rate fields. */
+  onManualRateEdit?: () => void
 }
 
 export function InvestmentSection({
   state,
   onChange,
   onReplace,
+  bcbRates = null,
+  bcbStatus = 'idle',
+  onRefreshBcbRates,
+  bcbApplyLabel = null,
+  onApplyBcbRates,
+  onManualRateEdit,
 }: InvestmentSectionProps) {
   const investment = formToInvestment(state)
   const grossAnnual = resolveAnnualRatePercent(investment)
@@ -81,6 +97,7 @@ export function InvestmentSection({
               min={0}
               hint="Taxa anual de referência do CDI/Selic."
               onChange={(cdiAnnualPercent) => {
+                onManualRateEdit?.()
                 onChange({
                   cdiAnnualPercent,
                   investmentPresetId:
@@ -113,16 +130,27 @@ export function InvestmentSection({
             value={state.annualRatePercent}
             min={0}
             className="sm:col-span-2"
-            onChange={(annualRatePercent) =>
+            onChange={(annualRatePercent) => {
+              onManualRateEdit?.()
               onChange({
                 annualRatePercent,
                 investmentPresetId: 'custom',
                 useCdiLink: false,
               })
-            }
+            }}
           />
         )}
       </div>
+
+      {onRefreshBcbRates ? (
+        <BcbRatesStatus
+          rates={bcbRates}
+          status={bcbStatus}
+          onRefresh={onRefreshBcbRates}
+          applyLabel={bcbApplyLabel}
+          onApply={onApplyBcbRates}
+        />
+      ) : null}
 
       <p
         className="mt-3 mb-0 rounded-xl border border-border bg-canvas/50 px-3 py-2 text-sm text-ink tabular-nums"
